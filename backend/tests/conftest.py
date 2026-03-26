@@ -2,12 +2,11 @@ from collections.abc import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 
 from app.config import Settings
-from app.dependencies import get_settings, get_db_session
+from app.dependencies import get_db_session
 from app.main import app
 
 
@@ -26,7 +25,7 @@ async def db_session(test_settings: Settings) -> AsyncGenerator[AsyncSession, No
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
 
-    factory = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with factory() as session:
         yield session
 
@@ -36,13 +35,10 @@ async def db_session(test_settings: Settings) -> AsyncGenerator[AsyncSession, No
 
 
 @pytest.fixture
-async def client(
-    test_settings: Settings, db_session: AsyncSession
-) -> AsyncGenerator[AsyncClient, None]:
+async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     async def override_db_session():
         yield db_session
 
-    app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_db_session] = override_db_session
 
     transport = ASGITransport(app=app)

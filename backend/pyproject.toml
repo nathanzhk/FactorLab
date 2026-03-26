@@ -22,6 +22,9 @@ dev = [
 select = ["F401", "ANN"]
 fixable = ["F401"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

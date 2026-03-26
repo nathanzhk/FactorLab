@@ -5,7 +5,7 @@ from app.models.strategy import StrategyConfig
 
 async def run_backtest(
     config: StrategyConfig,
-    data,
+    data: str,
 ) -> AsyncGenerator[dict, None]:
     """Execute a backtest and stream events.
 

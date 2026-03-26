@@ -1,14 +1,11 @@
-from datetime import datetime, timezone
-from typing import Literal
-
 import pytest
 from pydantic import ValidationError
 
 from app.models.strategy import (
-    StrategyRequest,
+    Strategy,
     StrategyCondition,
     StrategyConfig,
-    Strategy,
+    StrategyRequest,
 )
 
 
