@@ -1,20 +1,11 @@
 from collections.abc import AsyncGenerator
-from functools import lru_cache
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings
-from app.core.database import create_engine, create_session_factory
-
-
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
+from app.core.database import get_session_factory
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
-    settings = get_settings()
-    engine = create_engine(settings)
-    session_factory = create_session_factory(engine)
+    session_factory = get_session_factory()
     async with session_factory() as session:
         yield session

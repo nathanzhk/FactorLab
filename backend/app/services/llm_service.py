@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator
 
-from app.models.strategy import StrategyRequest, StrategyConfig
+from app.models.strategy import StrategyRequest
 
 
 async def parse_strategy(

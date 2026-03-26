@@ -18,6 +18,10 @@ dev = [
     "pytest-cov>=6.0",
 ]
 
+[tool.ruff.lint]
+select = ["F401", "ANN"]
+fixable = ["F401"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

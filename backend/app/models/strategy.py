@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, field_validator
-from sqlmodel import SQLModel, Field, Column
 from sqlalchemy import JSON
+from sqlmodel import Column, Field, SQLModel
 
 
 class StrategyRequest(BaseModel):
