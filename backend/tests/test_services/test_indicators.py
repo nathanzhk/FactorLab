@@ -1,18 +1,18 @@
 import pytest
-from services.indicators import MovingAverageIndicator, RSIIndicator, MACDIndicator
+from services.indicators import SMAIndicator, RSIIndicator, MACDIndicator
 
 
-class TestMovingAverageIndicatorDescription:
+class TestSMAIndicatorDescription:
     def test_description_returns_string(self):
-        indicator = MovingAverageIndicator(window=20)
+        indicator = SMAIndicator(period=20)
         assert isinstance(indicator.description(), str)
 
     def test_description_includes_window(self):
-        indicator = MovingAverageIndicator(window=20)
+        indicator = SMAIndicator(period=20)
         assert "20" in indicator.description()
 
     def test_description_different_windows(self):
-        ma50 = MovingAverageIndicator(window=50)
+        ma50 = SMAIndicator(period=50)
         assert "50" in ma50.description()
 
 

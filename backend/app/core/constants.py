@@ -16,13 +16,13 @@ class KlineInterval(Enum):
         self.yfinance_value = yfinance_value
 
 
-O = "open"
-H = "high"
-L = "low"
-C = "close"
-V = "volume"
-OHLCV = [O, H, L, C, V]
-DATETIME = "datetime"
+class Column(StrEnum):
+    OPEN = "open"
+    HIGH = "high"
+    LOW = "low"
+    CLOSE = "close"
+    VOLUME = "volume"
+    DATETIME = "datetime"
 
 
 class OrderSide(StrEnum):
