@@ -9,6 +9,9 @@ class RSIIndicator(BaseIndicator):
         self.period = period
         self.output_columns = (f"rsi{period}",)
 
+    def description(self) -> str:
+        return f"Relative Strength Index (period={self.period})"
+
     def calculate(self, df: pd.DataFrame) -> pd.Series:
         delta = df["close"].diff()
         gain = delta.clip(lower=0)

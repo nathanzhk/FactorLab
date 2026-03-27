@@ -4,13 +4,17 @@ import pandas as pd
 
 
 class BaseIndicator(ABC):
-    required_columns: tuple[str, ...] = ()
+    input_columns: tuple[str, ...] = ()
     output_columns: tuple[str, ...] = ()
 
     def validate(self, df: pd.DataFrame) -> None:
-        missing = [col for col in self.required_columns if col not in df.columns]
+        missing = [col for col in self.input_columns if col not in df.columns]
         if missing:
             raise ValueError(f"Missing required columns: {missing}")
+
+    @abstractmethod
+    def description(self) -> str:
+        pass
 
     @abstractmethod
     def calculate(self, df: pd.DataFrame) -> pd.Series | pd.DataFrame:
@@ -35,7 +39,7 @@ class BaseIndicator(ABC):
 
 
 class IndicatorPipeline:
-    def __init__(self, indicators: list[BaseIndicator]) -> None:
+    def __init__(self, indicators: list[BaseIndicator]):
         self.indicators = indicators
 
     def apply(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -46,6 +50,8 @@ class IndicatorPipeline:
             result = indicator.apply(result)
             all_indicator_columns.extend(indicator.output_columns)
 
-        result["indicators"] = result[all_indicator_columns].apply(lambda row: row.to_dict(), axis=1)
+        result["indicators"] = result[all_indicator_columns].apply(
+            lambda row: row.to_dict(), axis=1
+        )
 
         return result

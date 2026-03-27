@@ -11,7 +11,7 @@ class KlineInterval(Enum):
     WEEK_1 = ("1w", "1wk")
     MONTH_1 = ("1M", "1mo")
 
-    def __init__(self, binance_value: str, yfinance_value: str) -> None:
+    def __init__(self, binance_value: str, yfinance_value: str):
         self.binance_value = binance_value
         self.yfinance_value = yfinance_value
 

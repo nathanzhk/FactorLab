@@ -1,7 +1,7 @@
 from datetime import date
 
-import binance as ba
 import pandas as pd
+from binance import Client
 from core.constants import DATETIME, OHLCV, TIMEZONE, KlineInterval
 from services.data_provider import DataProvider
 
@@ -9,8 +9,8 @@ COLS = [DATETIME] + OHLCV
 
 
 class BinanceProvider(DataProvider):
-    def __init__(self) -> None:
-        self.client = ba.Client()
+    def __init__(self):
+        self.client = Client()
 
     def fetch_ohlcv(
         self,

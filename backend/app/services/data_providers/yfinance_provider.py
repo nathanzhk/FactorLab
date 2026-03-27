@@ -1,9 +1,9 @@
 from datetime import date
 
 import pandas as pd
-import yfinance as yf
 from core.constants import DATETIME, OHLCV, TIMEZONE, KlineInterval
 from services.data_provider import DataProvider
+from yfinance import Ticker
 
 COLS = [DATETIME] + OHLCV
 
@@ -16,7 +16,7 @@ class YFinanceProvider(DataProvider):
         start_date: date,
         end_date: date,
     ) -> pd.DataFrame:
-        raw = yf.Ticker(symbol).history(
+        raw = Ticker(symbol).history(
             interval=interval.yfinance_value,
             start=str(start_date),
             end=str(end_date),
