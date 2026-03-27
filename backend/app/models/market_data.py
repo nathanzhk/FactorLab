@@ -1,8 +1,8 @@
 from datetime import date, datetime, timezone
 
 from pydantic import BaseModel
-from sqlmodel import SQLModel, Field, Column
 from sqlalchemy import JSON, Index
+from sqlmodel import Column, Field, SQLModel
 
 
 class OHLCVBar(BaseModel):
@@ -12,6 +12,20 @@ class OHLCVBar(BaseModel):
     low: float
     close: float
     volume: float
+
+
+class OHLCVRequest(BaseModel):
+    symbol: str
+    timeframe: str
+    start_date: date
+    end_date: date
+    limit: int | None = None
+
+
+class OHLCVResponse(BaseModel):
+    symbol: str
+    timeframe: str
+    bars: list[OHLCVBar]
 
 
 class MarketDataCache(SQLModel, table=True):

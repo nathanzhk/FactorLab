@@ -1,13 +1,19 @@
-from enum import StrEnum
+from enum import Enum, StrEnum
 
 
-class Timeframe(StrEnum):
-    M1 = "1m"
-    M5 = "5m"
-    M15 = "15m"
-    H1 = "1h"
-    H4 = "4h"
-    D1 = "1d"
+class KlineInterval(Enum):
+    MIN_1 = ("1m", "1m")
+    MIN_5 = ("5m", "5m")
+    MIN_15 = ("15m", "15m")
+    MIN_30 = ("30m", "30m")
+    HOUR_1 = ("1h", "1h")
+    DAY_1 = ("1d", "1d")
+    WEEK_1 = ("1w", "1wk")
+    MONTH_1 = ("1M", "1mo")
+
+    def __init__(self, binance_value: str, yfinance_value: str) -> None:
+        self.binance_value = binance_value
+        self.yfinance_value = yfinance_value
 
 
 class OrderSide(StrEnum):
@@ -33,3 +39,5 @@ class BacktestStatus(StrEnum):
 
 DEFAULT_COMMISSION_RATE = 0.001
 DEFAULT_SLIPPAGE_RATE = 0.0005
+
+TIMEZONE = "America/New_York"
