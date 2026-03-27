@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from datetime import date
 
 import pandas as pd
-from core.constants import Column, KlineInterval
+from core.constants import Column, Interval
 
 OHLCV_COLUMNS = [Column.OPEN, Column.HIGH, Column.LOW, Column.CLOSE, Column.VOLUME]
 ALL_COLUMNS = [Column.DATETIME] + OHLCV_COLUMNS
@@ -13,7 +13,7 @@ class DataProvider(ABC):
     def fetch_ohlcv(
         self,
         symbol: str,
-        interval: KlineInterval,
+        interval: Interval,
         start_date: date,
         end_date: date,
     ) -> pd.DataFrame:

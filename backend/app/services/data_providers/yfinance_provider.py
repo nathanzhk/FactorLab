@@ -1,7 +1,7 @@
 from datetime import date
 
 import pandas as pd
-from core.constants import TIMEZONE, Column, KlineInterval
+from core.constants import TIMEZONE, Column, Interval
 from services.data_provider import ALL_COLUMNS, OHLCV_COLUMNS, DataProvider
 from yfinance import Ticker
 
@@ -10,7 +10,7 @@ class YFinanceProvider(DataProvider):
     def fetch_ohlcv(
         self,
         symbol: str,
-        interval: KlineInterval,
+        interval: Interval,
         start_date: date,
         end_date: date,
     ) -> pd.DataFrame:

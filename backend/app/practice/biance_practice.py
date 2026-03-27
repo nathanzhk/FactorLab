@@ -1,13 +1,13 @@
 from datetime import date
 
-from core.constants import KlineInterval
+from core.constants import Interval
 from services import IndicatorPipeline
 from services.data_providers import *
 from services.indicators import *
 
 provider = YFinanceProvider()
 ohlcvs = provider.fetch_ohlcv(
-    "NVDA", KlineInterval.HOUR_1, date(2026, 3, 25), date(2026, 3, 30)
+    "NVDA", Interval.HOUR_1, date(2026, 3, 25), date(2026, 3, 30)
 )
 
 print(ohlcvs)

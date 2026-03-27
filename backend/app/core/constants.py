@@ -1,7 +1,7 @@
 from enum import Enum, StrEnum
 
 
-class KlineInterval(Enum):
+class Interval(Enum):
     MIN_1 = ("1m", "1m")
     MIN_5 = ("5m", "5m")
     MIN_15 = ("15m", "15m")

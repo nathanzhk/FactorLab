@@ -2,7 +2,7 @@ from datetime import date
 
 import pandas as pd
 from binance import Client
-from core.constants import TIMEZONE, Column, KlineInterval
+from core.constants import TIMEZONE, Column, Interval
 from services.data_provider import ALL_COLUMNS, OHLCV_COLUMNS, DataProvider
 
 
@@ -13,7 +13,7 @@ class BinanceProvider(DataProvider):
     def fetch_ohlcv(
         self,
         symbol: str,
-        interval: KlineInterval,
+        interval: Interval,
         start_date: date,
         end_date: date,
     ) -> pd.DataFrame:

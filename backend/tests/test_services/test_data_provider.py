@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
-from app.core.constants import KlineInterval
+from app.core.constants import Interval
 from app.services.data_provider import BinanceProvider, YFinanceProvider
 
 
@@ -37,28 +37,28 @@ class TestYFinanceProviderOutputFormat:
     def test_returns_datetime_column(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert "datetime" in df.columns
 
     @patch("app.services.data_provider.yf.Ticker")
     def test_returns_ohlcv_columns_lowercase(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert list(df.columns) == ["datetime", "open", "high", "low", "close", "volume"]
 
     @patch("app.services.data_provider.yf.Ticker")
     def test_no_extra_columns(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert set(df.columns) == {"datetime", "open", "high", "low", "close", "volume"}
 
     @patch("app.services.data_provider.yf.Ticker")
     def test_datetime_is_est(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert str(df["datetime"].dt.tz) == "America/New_York"
 
     @patch("app.services.data_provider.yf.Ticker")
@@ -66,7 +66,7 @@ class TestYFinanceProviderOutputFormat:
         raw = self._make_yfinance_df()
         mock_ticker.return_value.history.return_value = raw
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         expected = raw.index.to_list()
         assert df["datetime"].to_list() == expected
 
@@ -74,7 +74,7 @@ class TestYFinanceProviderOutputFormat:
     def test_ohlcv_values_are_float(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         for col in ["open", "high", "low", "close", "volume"]:
             assert df[col].dtype == float, f"{col} should be float"
 
@@ -82,7 +82,7 @@ class TestYFinanceProviderOutputFormat:
     def test_close_values_match_source(self, mock_ticker):
         mock_ticker.return_value.history.return_value = self._make_yfinance_df()
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert df["close"].to_list() == [95500.0, 96500.0]
 
     @patch("app.services.data_provider.yf.Ticker")
@@ -93,7 +93,7 @@ class TestYFinanceProviderOutputFormat:
         raw["Close"] = [95500.111111, 96500.999999]
         mock_ticker.return_value.history.return_value = raw
         provider = YFinanceProvider()
-        df = provider.fetch_ohlcv("AAPL", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
+        df = provider.fetch_ohlcv("AAPL", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 3))
         assert df["open"].to_list() == [round(95000.123456, 4), round(96000.987654, 4)]
         assert df["close"].to_list() == [round(95500.111111, 4), round(96500.999999, 4)]
 
@@ -129,28 +129,28 @@ class TestBinanceProviderOutputFormat:
 
     def test_returns_exactly_6_columns(self):
         provider, _ = self._provider_with_mock()
-        df = provider.fetch_ohlcv("BTCUSDT", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
+        df = provider.fetch_ohlcv("BTCUSDT", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
         assert list(df.columns) == ["datetime", "open", "high", "low", "close", "volume"]
 
     def test_datetime_is_datetime_type(self):
         provider, _ = self._provider_with_mock()
-        df = provider.fetch_ohlcv("BTCUSDT", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
+        df = provider.fetch_ohlcv("BTCUSDT", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
         assert pd.api.types.is_datetime64_any_dtype(df["datetime"])
 
     def test_datetime_is_est(self):
         provider, _ = self._provider_with_mock()
-        df = provider.fetch_ohlcv("BTCUSDT", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
+        df = provider.fetch_ohlcv("BTCUSDT", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
         assert str(df["datetime"].dt.tz) == "America/New_York"
 
     def test_datetime_value_matches_raw_timestamp(self):
         provider, _ = self._provider_with_mock()
-        df = provider.fetch_ohlcv("BTCUSDT", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
+        df = provider.fetch_ohlcv("BTCUSDT", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
         expected = pd.to_datetime(1735689600000, unit="ms", utc=True).tz_convert("America/New_York")
         assert df["datetime"].iloc[0] == expected
 
     def test_ohlcv_values_rounded_to_4_decimal_places(self):
         provider, _ = self._provider_with_mock()
-        df = provider.fetch_ohlcv("BTCUSDT", KlineInterval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
+        df = provider.fetch_ohlcv("BTCUSDT", Interval.DAY_1, date(2025, 1, 1), date(2025, 1, 2))
         assert df["open"].iloc[0] == round(95000.123456, 4)
         assert df["close"].iloc[0] == round(95500.111111, 4)
         assert df["volume"].iloc[0] == round(1200.123456, 4)
