@@ -10,14 +10,29 @@ class BollingerBandsIndicator(BaseIndicator):
         self.outputs = ("bb_upper", "bb_middle", "bb_lower", "bb_width")
 
     def description(self) -> str:
-        return (
-            f"Bollinger Bands (period={self.period}, std={self.num_std}). "
-            "Volatility envelope around a moving average. Price touching the "
-            "upper band suggests overbought; touching lower band suggests oversold. "
-            "Band squeeze (narrowing width) often precedes a breakout. "
-            "Use for mean-reversion strategies in ranging markets or breakout "
-            "detection when bands contract sharply."
-        )
+        return f"""1. Bollinger Bands (BB, Bollinger Band), a volatility envelope built around a moving average to show relative price stretch, compression, and expansion.
+
+2. Params:
+   Lookback period (period) Controls the moving-average and standard-deviation window; default {self.period}.
+   Standard deviation multiplier (num_std) Sets how far the outer bands sit from the middle band; default {self.num_std}.
+
+3. Inputs:
+   Close price (close) Drives the middle band, the rolling deviation, and the final band width.
+
+4. Outputs:
+   Upper band ({self.outputs[0]}) The upper volatility envelope above the middle band.
+   Middle band ({self.outputs[1]}) The rolling mean that acts as the central reference line.
+   Lower band ({self.outputs[2]}) The lower volatility envelope below the middle band.
+   Band width ({self.outputs[3]}) The normalized distance between the upper and lower bands.
+
+5. Interpretation:
+   1. Begin by identifying the market regime: the bands describe whether price is stretched relative to its recent average and whether volatility is contracting or expanding.
+   2. A bullish read can come from price reclaiming the middle band and then riding the upper half of the structure, because that suggests buyers are controlling the average and pushing volatility upward.
+   3. A bearish read can come from price failing below the middle band and staying in the lower half of the structure, because that suggests sellers are controlling the average.
+   4. Touches of the upper or lower band are not automatic reversal signals; in a strong trend, price can keep walking the band for longer than a mean-reversion trader expects.
+   5. The clearest early warning comes from width: a narrow band width signals compression, and the eventual expansion often precedes a directional breakout that still needs confirmation from price behavior.
+   6. In ranging markets, repeated rejection from the upper band and support near the lower band can support mean-reversion logic; in trending markets, the middle band often becomes the more useful dynamic support or resistance line.
+   7. Use Bollinger Bands with trend filters or momentum confirmation so you do not confuse healthy trend expansion with overbought or oversold exhaustion."""
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]

@@ -11,15 +11,28 @@ class MovingAverageConvergenceDivergenceIndicator(BaseIndicator):
         self.outputs = ("macd", "macd_signal", "macd_histogram")
 
     def description(self) -> str:
-        return (
-            f"MACD (Moving Average Convergence Divergence, "
-            f"fast={self.fast}, slow={self.slow}, signal={self.signal}). "
-            "Captures trend reversals and momentum shifts. "
-            "Bullish signal when MACD crosses above the signal line; "
-            "bearish when it crosses below. Histogram expansion indicates "
-            "strengthening momentum; contraction indicates weakening. "
-            "Best used in trending markets; less reliable in sideways ranges."
-        )
+        return f"""1. Moving Average Convergence Divergence (MACD), a momentum-and-trend indicator built from the spread between a fast EMA and a slow EMA, plus a smoothed signal line.
+
+2. Params:
+   Fast EMA period (fast) Controls the more responsive exponential average; default {self.fast}.
+   Slow EMA period (slow) Controls the broader trend average; default {self.slow}.
+   Signal period (signal) Controls the smoothing applied to MACD itself; default {self.signal}.
+
+3. Inputs:
+   Close price (close) Provides the price series for all EMA calculations.
+
+4. Outputs:
+   MACD line ({self.outputs[0]}) The spread between the fast EMA and the slow EMA.
+   Signal line ({self.outputs[1]}) The EMA of the MACD line used as a trigger reference.
+   Histogram ({self.outputs[2]}) The distance between the MACD line and the signal line.
+
+5. Interpretation:
+   1. Read MACD in order: zero line for bias, signal line for timing, histogram for momentum change.
+   2. Bullish when the MACD line is above zero and crosses above the signal line, because short-term momentum is outperforming the broader trend and accelerating.
+   3. Bearish when the MACD line is below zero and crosses below the signal line, because downside momentum is dominating and accelerating.
+   4. If MACD is above zero but falls below the signal line, that often means the uptrend is still intact but losing momentum; the reverse logic applies below zero.
+   5. The histogram adds nuance: expanding bars show increasing momentum in the current direction, while shrinking bars show that momentum is fading even before a line crossover occurs.
+   6. MACD is generally cleaner in trending environments and more vulnerable to whipsaws in sideways markets, so it benefits from support or resistance context."""
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]
