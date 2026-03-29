@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class CCIIndicator(BaseIndicator):
-
+class CommodityChannelIndicator(BaseIndicator):
     def __init__(self, period: int = 20):
         self.period = period
-        self.columns = (f"cci_{period}",)
+        self.outputs = (f"cci_{period}",)
 
     def description(self) -> str:
         return (
@@ -19,10 +18,14 @@ class CCIIndicator(BaseIndicator):
             "trending and ranging markets."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        typical_price = (df[Column.HIGH] + df[Column.LOW] + df[Column.CLOSE]) / 3
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
+
+        typical_price = (high + low + close) / 3
         sma = typical_price.rolling(self.period).mean()
         mad = typical_price.rolling(self.period).apply(
             lambda x: (x - x.mean()).abs().mean(), raw=True
         )
-        return (typical_price - sma) / (0.015 * mad)
+        cci = (typical_price - sma) / (0.015 * mad)
+
+        return {self.outputs[0]: cci}

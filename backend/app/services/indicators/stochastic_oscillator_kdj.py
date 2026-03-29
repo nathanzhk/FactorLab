@@ -3,13 +3,12 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class KDJIndicator(BaseIndicator):
-
+class StochasticOscillatorKDJIndicator(BaseIndicator):
     def __init__(self, period: int = 9, k_smooth: int = 3, d_smooth: int = 3):
         self.period = period
         self.k_smooth = k_smooth
         self.d_smooth = d_smooth
-        self.columns = ("kdj_k", "kdj_d", "kdj_j")
+        self.outputs = ("kdj_k", "kdj_d", "kdj_j")
 
     def description(self) -> str:
         return (
@@ -22,16 +21,14 @@ class KDJIndicator(BaseIndicator):
             "Best for short-term trading in ranging markets."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        lowest = df[Column.LOW].rolling(self.period).min()
-        highest = df[Column.HIGH].rolling(self.period).max()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
 
-        rsv = 100 * (df[Column.CLOSE] - lowest) / (highest - lowest)
+        lowest = low.rolling(self.period).min()
+        highest = high.rolling(self.period).max()
+        rsv = 100 * (close - lowest) / (highest - lowest)
         k = rsv.ewm(span=self.k_smooth, adjust=False).mean()
         d = k.ewm(span=self.d_smooth, adjust=False).mean()
         j = 3 * k - 2 * d
 
-        return pd.DataFrame(
-            {"kdj_k": k, "kdj_d": d, "kdj_j": j},
-            index=df.index,
-        )
+        return {self.outputs[0]: k, self.outputs[1]: d, self.outputs[2]: j}

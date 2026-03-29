@@ -3,12 +3,11 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class DMAIndicator(BaseIndicator):
-
+class DifferenceOfMovingAveragesIndicator(BaseIndicator):
     def __init__(self, short_period: int = 10, long_period: int = 50):
         self.short_period = short_period
         self.long_period = long_period
-        self.columns = ("dma", "dma_ama")
+        self.outputs = ("dma", "dma_ama")
 
     def description(self) -> str:
         return (
@@ -21,13 +20,12 @@ class DMAIndicator(BaseIndicator):
             "Use for identifying trend transitions and crossover signals."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        short_ma = df[Column.CLOSE].rolling(self.short_period).mean()
-        long_ma = df[Column.CLOSE].rolling(self.long_period).mean()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        short_ma = close.rolling(self.short_period).mean()
+        long_ma = close.rolling(self.long_period).mean()
         dma = short_ma - long_ma
         ama = dma.rolling(self.short_period).mean()
 
-        return pd.DataFrame(
-            {"dma": dma, "dma_ama": ama},
-            index=df.index,
-        )
+        return {self.outputs[0]: dma, self.outputs[1]: ama}

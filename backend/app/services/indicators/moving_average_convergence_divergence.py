@@ -3,13 +3,12 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class MACDIndicator(BaseIndicator):
-
+class MovingAverageConvergenceDivergenceIndicator(BaseIndicator):
     def __init__(self, fast: int = 12, slow: int = 26, signal: int = 9):
         self.fast = fast
         self.slow = slow
         self.signal = signal
-        self.columns = ("macd", "macd_signal", "macd_hist")
+        self.outputs = ("macd", "macd_signal", "macd_histogram")
 
     def description(self) -> str:
         return (
@@ -22,14 +21,17 @@ class MACDIndicator(BaseIndicator):
             "Best used in trending markets; less reliable in sideways ranges."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        ema_fast = df[Column.CLOSE].ewm(span=self.fast, adjust=False).mean()
-        ema_slow = df[Column.CLOSE].ewm(span=self.slow, adjust=False).mean()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        ema_fast = close.ewm(span=self.fast, adjust=False).mean()
+        ema_slow = close.ewm(span=self.slow, adjust=False).mean()
         macd = ema_fast - ema_slow
         signal = macd.ewm(span=self.signal, adjust=False).mean()
-        hist = macd - signal
+        histogram = macd - signal
 
-        return pd.DataFrame(
-            {"macd": macd, "macd_signal": signal, "macd_hist": hist},
-            index=df.index,
-        )
+        return {
+            self.outputs[0]: macd,
+            self.outputs[1]: signal,
+            self.outputs[2]: histogram,
+        }

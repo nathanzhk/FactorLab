@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class ForceIndexIndicator(BaseIndicator):
-
+class ForceIndicator(BaseIndicator):
     def __init__(self, period: int = 13):
         self.period = period
-        self.columns = (f"force_index_{period}",)
+        self.outputs = (f"fi_{period}",)
 
     def description(self) -> str:
         return (
@@ -19,6 +18,10 @@ class ForceIndexIndicator(BaseIndicator):
             "Use for confirming trend strength and spotting potential reversals."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        raw = df[Column.CLOSE].diff() * df[Column.VOLUME]
-        return raw.ewm(span=self.period, adjust=False).mean()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close, volume = df[Column.CLOSE], df[Column.VOLUME]
+
+        raw = close.diff() * volume
+        fi = raw.ewm(span=self.period, adjust=False).mean()
+
+        return {self.outputs[0]: fi}

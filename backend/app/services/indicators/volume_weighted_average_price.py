@@ -3,8 +3,8 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class VWAPIndicator(BaseIndicator):
-    columns = ("vwap",)
+class VolumeWeightedAveragePriceIndicator(BaseIndicator):
+    outputs = ("vwap",)
 
     def description(self) -> str:
         return (
@@ -16,8 +16,17 @@ class VWAPIndicator(BaseIndicator):
             "Ideal for day trading and assessing whether fills are favorable."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        typical_price = (df[Column.HIGH] + df[Column.LOW] + df[Column.CLOSE]) / 3
-        cum_tp_vol = (typical_price * df[Column.VOLUME]).cumsum()
-        cum_vol = df[Column.VOLUME].cumsum()
-        return cum_tp_vol / cum_vol
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high, low, close, volume = (
+            df[Column.HIGH],
+            df[Column.LOW],
+            df[Column.CLOSE],
+            df[Column.VOLUME],
+        )
+
+        typical_price = (high + low + close) / 3
+        cum_tp_vol = (typical_price * volume).cumsum()
+        cum_vol = volume.cumsum()
+        vwap = cum_tp_vol / cum_vol
+
+        return {self.outputs[0]: vwap}

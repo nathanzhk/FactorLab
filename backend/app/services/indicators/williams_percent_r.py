@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class WilliamsRIndicator(BaseIndicator):
-
+class WilliamsPercentRIndicator(BaseIndicator):
     def __init__(self, period: int = 14):
         self.period = period
-        self.columns = (f"williams_r_{period}",)
+        self.outputs = (f"williams_r_{period}",)
 
     def description(self) -> str:
         return (
@@ -19,7 +18,11 @@ class WilliamsRIndicator(BaseIndicator):
             "Use for timing entries and exits in both trending and ranging markets."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        highest = df[Column.HIGH].rolling(self.period).max()
-        lowest = df[Column.LOW].rolling(self.period).min()
-        return -100 * (highest - df[Column.CLOSE]) / (highest - lowest)
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
+
+        highest = high.rolling(self.period).max()
+        lowest = low.rolling(self.period).min()
+        williams_r = -100 * (highest - close) / (highest - lowest)
+
+        return {self.outputs[0]: williams_r}

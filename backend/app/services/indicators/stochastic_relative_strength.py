@@ -3,13 +3,12 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class StochRSIIndicator(BaseIndicator):
-
+class StochasticRelativeStrengthIndicator(BaseIndicator):
     def __init__(self, period: int = 14, k_smooth: int = 3, d_smooth: int = 3):
         self.period = period
         self.k_smooth = k_smooth
         self.d_smooth = d_smooth
-        self.columns = ("stoch_rsi_k", "stoch_rsi_d")
+        self.outputs = ("stoch_rsi_k", "stoch_rsi_d")
 
     def description(self) -> str:
         return (
@@ -22,8 +21,10 @@ class StochRSIIndicator(BaseIndicator):
             "Use when RSI alone is not generating enough signals in low-volatility markets."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        delta = df[Column.CLOSE].diff()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        delta = close.diff()
         gain = delta.clip(lower=0)
         loss = -delta.clip(upper=0)
 
@@ -40,7 +41,4 @@ class StochRSIIndicator(BaseIndicator):
         k = stoch_rsi.rolling(self.k_smooth).mean()
         d = k.rolling(self.d_smooth).mean()
 
-        return pd.DataFrame(
-            {"stoch_rsi_k": k, "stoch_rsi_d": d},
-            index=df.index,
-        )
+        return {self.outputs[0]: k, self.outputs[1]: d}

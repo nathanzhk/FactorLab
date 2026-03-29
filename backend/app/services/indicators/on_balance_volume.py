@@ -1,11 +1,10 @@
-import numpy as np
 import pandas as pd
 from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class OBVIndicator(BaseIndicator):
-    columns = ("obv",)
+class OnBalanceVolumeIndicator(BaseIndicator):
+    outputs = ("obv",)
 
     def description(self) -> str:
         return (
@@ -17,6 +16,10 @@ class OBVIndicator(BaseIndicator):
             "Use to validate price trends with volume confirmation."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        direction = np.sign(df[Column.CLOSE].diff())
-        return (direction * df[Column.VOLUME]).cumsum()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close, volume = df[Column.CLOSE], df[Column.VOLUME]
+
+        direction = close.diff().apply(lambda x: 1 if x > 0 else (-1 if x < 0 else 0))
+        obv = (direction * volume).cumsum()
+
+        return {self.outputs[0]: obv}

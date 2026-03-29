@@ -4,11 +4,10 @@ from services.indicator import BaseIndicator
 
 
 class BollingerBandsIndicator(BaseIndicator):
-
     def __init__(self, period: int = 20, num_std: float = 2.0):
         self.period = period
         self.num_std = num_std
-        self.columns = ("bb_upper", "bb_middle", "bb_lower", "bb_width")
+        self.outputs = ("bb_upper", "bb_middle", "bb_lower", "bb_width")
 
     def description(self) -> str:
         return (
@@ -20,19 +19,18 @@ class BollingerBandsIndicator(BaseIndicator):
             "detection when bands contract sharply."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        middle = df[Column.CLOSE].rolling(self.period).mean()
-        std = df[Column.CLOSE].rolling(self.period).std()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        middle = close.rolling(self.period).mean()
+        std = close.rolling(self.period).std()
         upper = middle + self.num_std * std
         lower = middle - self.num_std * std
         width = (upper - lower) / middle
 
-        return pd.DataFrame(
-            {
-                "bb_upper": upper,
-                "bb_middle": middle,
-                "bb_lower": lower,
-                "bb_width": width,
-            },
-            index=df.index,
-        )
+        return {
+            self.outputs[0]: upper,
+            self.outputs[1]: middle,
+            self.outputs[2]: lower,
+            self.outputs[3]: width,
+        }

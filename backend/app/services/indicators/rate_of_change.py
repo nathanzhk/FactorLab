@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class ROCIndicator(BaseIndicator):
-
+class RateOfChangeIndicator(BaseIndicator):
     def __init__(self, period: int = 12):
         self.period = period
-        self.columns = (f"roc_{period}",)
+        self.outputs = (f"roc_{period}",)
 
     def description(self) -> str:
         return (
@@ -19,6 +18,9 @@ class ROCIndicator(BaseIndicator):
             "Use for momentum confirmation and divergence detection."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]
-        return 100 * (close - close.shift(self.period)) / close.shift(self.period)
+
+        roc = 100 * (close - close.shift(self.period)) / close.shift(self.period)
+
+        return {self.outputs[0]: roc}

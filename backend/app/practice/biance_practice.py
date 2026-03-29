@@ -15,11 +15,11 @@ print(ohlcvs)
 
 pipeline = IndicatorPipeline(
     [
-        SMAIndicator(20),
-        SMAIndicator(60),
-        RSIIndicator(14),
-        RSIIndicator(21),
-        MACDIndicator(),
+        SimpleMovingAverageIndicator(20),
+        SimpleMovingAverageIndicator(60),
+        RelativeStrengthIndicator(14),
+        RelativeStrengthIndicator(21),
+        MovingAverageConvergenceDivergenceIndicator(),
     ]
 )
 

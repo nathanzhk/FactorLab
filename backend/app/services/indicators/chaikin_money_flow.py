@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class CMFIndicator(BaseIndicator):
-
+class ChaikinMoneyFlowIndicator(BaseIndicator):
     def __init__(self, period: int = 20):
         self.period = period
-        self.columns = (f"cmf_{period}",)
+        self.outputs = (f"cmf_{period}",)
 
     def description(self) -> str:
         return (
@@ -20,9 +19,18 @@ class CMFIndicator(BaseIndicator):
             "validate breakout signals with volume confirmation."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high, low, close, volume = (
+            df[Column.HIGH],
+            df[Column.LOW],
+            df[Column.CLOSE],
+            df[Column.VOLUME],
+        )
+
         clv = ((close - low) - (high - close)) / (high - low)
         clv = clv.fillna(0.0)
-        mf_volume = clv * df[Column.VOLUME]
-        return mf_volume.rolling(self.period).sum() / df[Column.VOLUME].rolling(self.period).sum()
+        mf_volume = clv * volume
+        volume_sum = volume.rolling(self.period).sum()
+        cmf = mf_volume.rolling(self.period).sum() / volume_sum
+
+        return {self.outputs[0]: cmf}

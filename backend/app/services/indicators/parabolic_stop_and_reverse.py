@@ -3,10 +3,12 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class ParabolicSARIndicator(BaseIndicator):
-    columns = ("psar", "psar_trend")
+class ParabolicStopAndReverseIndicator(BaseIndicator):
+    outputs = ("psar", "psar_trend")
 
-    def __init__(self, af_start: float = 0.02, af_step: float = 0.02, af_max: float = 0.2):
+    def __init__(
+        self, af_start: float = 0.02, af_step: float = 0.02, af_max: float = 0.2
+    ):
         self.af_start = af_start
         self.af_step = af_step
         self.af_max = af_max
@@ -22,10 +24,16 @@ class ParabolicSARIndicator(BaseIndicator):
             "markets; produces whipsaws in sideways conditions."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
-        high = df[Column.HIGH].values
-        low = df[Column.LOW].values
-        close = df[Column.CLOSE].values
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        high_series, low_series, close_series = (
+            df[Column.HIGH],
+            df[Column.LOW],
+            df[Column.CLOSE],
+        )
+
+        high = high_series.values
+        low = low_series.values
+        close = close_series.values
         length = len(df)
 
         psar = close.copy()
@@ -71,7 +79,7 @@ class ParabolicSARIndicator(BaseIndicator):
                         ep = low[i]
                         af = min(af + self.af_step, self.af_max)
 
-        return pd.DataFrame(
-            {"psar": psar, "psar_trend": trend},
-            index=df.index,
-        )
+        psar_series = pd.Series(psar, index=df.index)
+        trend_series = pd.Series(trend, index=df.index)
+
+        return {self.outputs[0]: psar_series, self.outputs[1]: trend_series}

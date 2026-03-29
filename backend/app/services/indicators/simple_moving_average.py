@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class SMAIndicator(BaseIndicator):
-
+class SimpleMovingAverageIndicator(BaseIndicator):
     def __init__(self, period: int = 20):
         self.period = period
-        self.columns = (f"sma_{self.period}",)
+        self.outputs = (f"sma_{self.period}",)
 
     def description(self) -> str:
         return (
@@ -18,5 +17,9 @@ class SMAIndicator(BaseIndicator):
             "Common periods: 5 (short-term), 20 (mid-term), 60 (long-term)."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        return df[Column.CLOSE].rolling(self.period).mean()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        sma = close.rolling(self.period).mean()
+
+        return {self.outputs[0]: sma}

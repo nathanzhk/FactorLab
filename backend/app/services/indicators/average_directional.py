@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class ADXIndicator(BaseIndicator):
-
+class AverageDirectionalIndicator(BaseIndicator):
     def __init__(self, period: int = 14):
         self.period = period
-        self.columns = (f"adx_{period}", f"plus_di_{period}", f"minus_di_{period}")
+        self.outputs = (f"adx_{period}", f"adx_plus_di_{period}", f"adx_minus_di_{period}")
 
     def description(self) -> str:
         return (
@@ -19,7 +18,7 @@ class ADXIndicator(BaseIndicator):
             "applying trend-following or mean-reversion strategies."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
 
         plus_dm = high.diff()
@@ -34,8 +33,12 @@ class ADXIndicator(BaseIndicator):
 
         alpha = 1 / self.period
         atr = tr.ewm(alpha=alpha, min_periods=self.period, adjust=False).mean()
-        smooth_plus_dm = plus_dm.ewm(alpha=alpha, min_periods=self.period, adjust=False).mean()
-        smooth_minus_dm = minus_dm.ewm(alpha=alpha, min_periods=self.period, adjust=False).mean()
+        smooth_plus_dm = plus_dm.ewm(
+            alpha=alpha, min_periods=self.period, adjust=False
+        ).mean()
+        smooth_minus_dm = minus_dm.ewm(
+            alpha=alpha, min_periods=self.period, adjust=False
+        ).mean()
 
         plus_di = 100 * smooth_plus_dm / atr
         minus_di = 100 * smooth_minus_dm / atr
@@ -43,11 +46,8 @@ class ADXIndicator(BaseIndicator):
         dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di)
         adx = dx.ewm(alpha=alpha, min_periods=self.period, adjust=False).mean()
 
-        return pd.DataFrame(
-            {
-                f"adx_{self.period}": adx,
-                f"plus_di_{self.period}": plus_di,
-                f"minus_di_{self.period}": minus_di,
-            },
-            index=df.index,
-        )
+        return {
+            self.outputs[0]: adx,
+            self.outputs[1]: plus_di,
+            self.outputs[2]: minus_di,
+        }

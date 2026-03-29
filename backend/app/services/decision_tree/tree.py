@@ -31,9 +31,9 @@ class DecisionTreeNode(BaseModel):
                 raise ValueError("comparison nodes require an indicator")
             if not self.indicator_col:
                 raise ValueError("comparison nodes require an indicator_col")
-            if self.indicator_col not in self.indicator.columns:
+            if self.indicator_col not in self.indicator.outputs:
                 raise ValueError(
-                    f"indicator_col must be one of {self.indicator.columns}"
+                    f"indicator_col must be one of {self.indicator.outputs}"
                 )
             if self.threshold is None:
                 raise ValueError("comparison nodes require a threshold")

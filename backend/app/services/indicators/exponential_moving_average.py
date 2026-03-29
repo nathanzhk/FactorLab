@@ -3,11 +3,10 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class EMAIndicator(BaseIndicator):
-
+class ExponentialMovingAverageIndicator(BaseIndicator):
     def __init__(self, period: int = 20):
         self.period = period
-        self.columns = (f"ema_{period}",)
+        self.outputs = (f"ema_{period}",)
 
     def description(self) -> str:
         return (
@@ -19,5 +18,9 @@ class EMAIndicator(BaseIndicator):
             "50 and 200 (long-term trend)."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.Series:
-        return df[Column.CLOSE].ewm(span=self.period, adjust=False).mean()
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
+        close = df[Column.CLOSE]
+
+        ema = close.ewm(span=self.period, adjust=False).mean()
+
+        return {self.outputs[0]: ema}

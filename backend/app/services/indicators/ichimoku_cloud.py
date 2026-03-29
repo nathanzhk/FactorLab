@@ -3,8 +3,7 @@ from core.constants import Column
 from services.indicator import BaseIndicator
 
 
-class IchimokuIndicator(BaseIndicator):
-
+class IchimokuCloudIndicator(BaseIndicator):
     def __init__(
         self,
         tenkan_period: int = 9,
@@ -14,12 +13,12 @@ class IchimokuIndicator(BaseIndicator):
         self.tenkan_period = tenkan_period
         self.kijun_period = kijun_period
         self.senkou_b_period = senkou_b_period
-        self.columns = (
-            "ichimoku_tenkan",
-            "ichimoku_kijun",
-            "ichimoku_senkou_a",
-            "ichimoku_senkou_b",
-            "ichimoku_chikou",
+        self.outputs = (
+            "ic_tenkan",
+            "ic_kijun",
+            "ic_senkou_a",
+            "ic_senkou_b",
+            "ic_chikou",
         )
 
     def description(self) -> str:
@@ -33,7 +32,7 @@ class IchimokuIndicator(BaseIndicator):
             "Use for multi-timeframe trend analysis with built-in confirmation."
         )
 
-    def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+    def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]
 
         tenkan = (
@@ -42,8 +41,7 @@ class IchimokuIndicator(BaseIndicator):
         ) / 2
 
         kijun = (
-            high.rolling(self.kijun_period).max()
-            + low.rolling(self.kijun_period).min()
+            high.rolling(self.kijun_period).max() + low.rolling(self.kijun_period).min()
         ) / 2
 
         senkou_a = ((tenkan + kijun) / 2).shift(self.kijun_period)
@@ -58,13 +56,10 @@ class IchimokuIndicator(BaseIndicator):
 
         chikou = close.shift(-self.kijun_period)
 
-        return pd.DataFrame(
-            {
-                "ichimoku_tenkan": tenkan,
-                "ichimoku_kijun": kijun,
-                "ichimoku_senkou_a": senkou_a,
-                "ichimoku_senkou_b": senkou_b,
-                "ichimoku_chikou": chikou,
-            },
-            index=df.index,
-        )
+        return {
+            self.outputs[0]: tenkan,
+            self.outputs[1]: kijun,
+            self.outputs[2]: senkou_a,
+            self.outputs[3]: senkou_b,
+            self.outputs[4]: chikou,
+        }
