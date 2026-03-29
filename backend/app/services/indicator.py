@@ -33,7 +33,12 @@ class BaseIndicator(ABC):
 
 class IndicatorPipeline:
     def __init__(self, indicators: list[BaseIndicator]):
-        self.indicators = indicators
+        seen: set[int] = set()
+        self.indicators: list[BaseIndicator] = []
+        for indicator in indicators:
+            if id(indicator) not in seen:
+                seen.add(id(indicator))
+                self.indicators.append(indicator)
 
     def apply(self, df: pd.DataFrame) -> pd.DataFrame:
         result = df.copy()
