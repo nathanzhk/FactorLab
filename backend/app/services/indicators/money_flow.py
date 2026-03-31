@@ -29,7 +29,7 @@ class MoneyFlowIndicator(BaseIndicator):
         positive_sum = positive_flow.rolling(self.period).sum()
         negative_sum = negative_flow.rolling(self.period).sum()
 
-        money_flow_ratio = positive_sum / negative_sum
+        money_flow_ratio = positive_sum / negative_sum.replace(0, 1e-10)
         mfi = 100 - (100 / (1 + money_flow_ratio))
 
         return {self.outputs[0]: mfi}

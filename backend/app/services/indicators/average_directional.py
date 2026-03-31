@@ -35,7 +35,7 @@ class AverageDirectionalIndicator(BaseIndicator):
         plus_di = 100 * smooth_plus_dm / atr
         minus_di = 100 * smooth_minus_dm / atr
 
-        dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di)
+        dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, 1e-10)
         adx = dx.ewm(alpha=alpha, min_periods=self.period, adjust=False).mean()
 
         return {

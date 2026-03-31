@@ -13,7 +13,7 @@ class WilliamsPercentRIndicator(BaseIndicator):
 
         highest = high.rolling(self.period).max()
         lowest = low.rolling(self.period).min()
-        williams_r = -100 * (highest - close) / (highest - lowest)
+        williams_r = -100 * (highest - close) / (highest - lowest).replace(0, 1e-10)
 
         return {self.outputs[0]: williams_r}
 

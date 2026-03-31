@@ -25,7 +25,7 @@ class StochasticRelativeStrengthIndicator(BaseIndicator):
 
         rsi_min = rsi.rolling(self.period).min()
         rsi_max = rsi.rolling(self.period).max()
-        stoch_rsi = (rsi - rsi_min) / (rsi_max - rsi_min)
+        stoch_rsi = (rsi - rsi_min) / (rsi_max - rsi_min).replace(0, 1e-10)
 
         k = stoch_rsi.rolling(self.k_smooth).mean()
         d = k.rolling(self.d_smooth).mean()
