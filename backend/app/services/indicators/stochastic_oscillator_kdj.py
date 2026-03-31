@@ -16,8 +16,8 @@ class StochasticOscillatorKDJIndicator(BaseIndicator):
         lowest = low.rolling(self.period).min()
         highest = high.rolling(self.period).max()
         rsv = 100 * (close - lowest) / (highest - lowest)
-        k = rsv.ewm(span=self.k_smooth, adjust=False).mean()
-        d = k.ewm(span=self.d_smooth, adjust=False).mean()
+        k = rsv.ewm(alpha=1 / self.k_smooth, adjust=False).mean()
+        d = k.ewm(alpha=1 / self.d_smooth, adjust=False).mean()
         j = 3 * k - 2 * d
 
         return {self.outputs[0]: k, self.outputs[1]: d, self.outputs[2]: j}

@@ -13,8 +13,10 @@ class AverageDirectionalIndicator(BaseIndicator):
 
         plus_dm = high.diff()
         minus_dm = -low.diff()
-        plus_dm = plus_dm.where((plus_dm > minus_dm) & (plus_dm > 0), 0.0)
-        minus_dm = minus_dm.where((minus_dm > plus_dm) & (minus_dm > 0), 0.0)
+        plus_mask = (plus_dm > minus_dm) & (plus_dm > 0)
+        minus_mask = (minus_dm > plus_dm) & (minus_dm > 0)
+        plus_dm = plus_dm.where(plus_mask, 0.0)
+        minus_dm = minus_dm.where(minus_mask, 0.0)
 
         tr1 = high - low
         tr2 = (high - close.shift(1)).abs()
