@@ -13,7 +13,7 @@
                 "period": 14
               }
             },
-            "indicator_col": "rsi_14",
+            "output": "rsi_14",
             "threshold": 30.0
           },
           {
@@ -26,7 +26,7 @@
                 "signal": 9
               }
             },
-            "indicator_col": "macd_hist_fast_12_slow_26_signal_9",
+            "output": "macd_hist_fast_12_slow_26_signal_9",
             "threshold": 0
           }
         ]
@@ -39,7 +39,7 @@
             "period": 14
           }
         },
-        "indicator_col": "rsi_14",
+        "output": "rsi_14",
         "threshold": 70.0
       },
       {
@@ -50,7 +50,7 @@
             "period": 20
           }
         },
-        "indicator_col": "ema_20",
+        "output": "ema_20",
         "threshold": 150.0
       }
     ]

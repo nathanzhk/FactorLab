@@ -8,22 +8,24 @@ from app.services.decision_tree.logging import DecisionLogNode, DecisionResult
 from services.decision_tree.tree import (
     COMPARISON_OPERATORS,
     LOGICAL_OPERATORS,
+    ComparisonNode,
     ComparisonOperator,
     DecisionTree,
     DecisionTreeNode,
-    DecisionTreeOperator,
+    LogicalNode,
     LogicalOperator,
 )
 
 __all__ = [
     "COMPARISON_OPERATORS",
     "LOGICAL_OPERATORS",
+    "ComparisonNode",
     "ComparisonOperator",
     "DecisionLogNode",
     "DecisionResult",
     "DecisionTree",
     "DecisionTreeNode",
-    "DecisionTreeOperator",
+    "LogicalNode",
     "LogicalOperator",
     "evaluate",
     "evaluate_dataframe",

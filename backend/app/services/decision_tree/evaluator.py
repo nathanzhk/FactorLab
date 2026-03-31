@@ -5,10 +5,10 @@ from typing import Any
 import pandas as pd
 from services.decision_tree.logging import DecisionLogNode, DecisionResult
 from services.decision_tree.tree import (
-    COMPARISON_OPERATORS,
+    ComparisonNode,
     ComparisonOperator,
     DecisionTree,
-    DecisionTreeNode,
+    LogicalNode,
 )
 from services.indicator import BaseIndicator, IndicatorPipeline
 
@@ -30,7 +30,7 @@ def compare(left: Any, operator: ComparisonOperator, right: int | float) -> bool
 
 
 def _build_log_node(
-    node: DecisionTreeNode,
+    node: ComparisonNode | LogicalNode,
     result: DecisionResult,
     children: list[DecisionLogNode] | None = None,
 ) -> DecisionLogNode:
@@ -41,44 +41,43 @@ def _build_log_node(
     )
 
 
-def _build_skip_log(node: DecisionTreeNode) -> DecisionLogNode:
+def _build_skip_log(node: ComparisonNode | LogicalNode) -> DecisionLogNode:
     children = None
-    if node.children is not None:
+    if isinstance(node, LogicalNode):
         children = [_build_skip_log(child) for child in node.children]
 
     return _build_log_node(node, DecisionResult.SKIPPED, children)
 
 
 def _evaluate_comparison_node(
-    node: DecisionTreeNode,
+    node: ComparisonNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
-    if node.indicator_col not in row.index:
-        raise ValueError(f"indicator_col '{node.indicator_col}' not found in row")
+    if node.output not in row.index:
+        raise ValueError(f"output '{node.output}' not found in row")
 
     result = compare(
-        row[node.indicator_col],
-        node.operator,  # type: ignore[arg-type]
-        node.threshold,  # type: ignore[arg-type]
+        row[node.output],
+        node.operator,
+        node.threshold,
     )
     log_result = DecisionResult.TRUE if result else DecisionResult.FALSE
     return result, _build_log_node(node, log_result)
 
 
 def _evaluate_and_node(
-    node: DecisionTreeNode,
+    node: LogicalNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
     child_logs: list[DecisionLogNode] = []
-    children = node.children  # guaranteed non-empty by validator
 
-    for index, child in enumerate(children):
+    for index, child in enumerate(node.children):
         child_result, child_log = evaluate_row(child, row)
         child_logs.append(child_log)
         if not child_result:
             child_logs.extend(
                 _build_skip_log(remaining_child)
-                for remaining_child in children[index + 1 :]
+                for remaining_child in node.children[index + 1 :]
             )
             return False, _build_log_node(node, DecisionResult.FALSE, child_logs)
 
@@ -86,19 +85,18 @@ def _evaluate_and_node(
 
 
 def _evaluate_or_node(
-    node: DecisionTreeNode,
+    node: LogicalNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
     child_logs: list[DecisionLogNode] = []
-    children = node.children  # guaranteed non-empty by validator
 
-    for index, child in enumerate(children):
+    for index, child in enumerate(node.children):
         child_result, child_log = evaluate_row(child, row)
         child_logs.append(child_log)
         if child_result:
             child_logs.extend(
                 _build_skip_log(remaining_child)
-                for remaining_child in children[index + 1 :]
+                for remaining_child in node.children[index + 1 :]
             )
             return True, _build_log_node(node, DecisionResult.TRUE, child_logs)
 
@@ -106,10 +104,10 @@ def _evaluate_or_node(
 
 
 def evaluate_row(
-    node: DecisionTreeNode,
+    node: ComparisonNode | LogicalNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
-    if node.operator in COMPARISON_OPERATORS:
+    if isinstance(node, ComparisonNode):
         return _evaluate_comparison_node(node, row)
 
     if node.operator == "AND":
@@ -121,11 +119,12 @@ def evaluate_row(
 def extract_indicators(tree: DecisionTree) -> list[BaseIndicator]:
     result: list[BaseIndicator] = []
 
-    def _walk(node: DecisionTreeNode) -> None:
-        if node.indicator is not None:
+    def _walk(node: ComparisonNode | LogicalNode) -> None:
+        if isinstance(node, ComparisonNode):
             result.append(node.indicator)
-        for child in node.children or []:
-            _walk(child)
+        else:
+            for child in node.children:
+                _walk(child)
 
     _walk(tree.root)
     return result
