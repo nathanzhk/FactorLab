@@ -7,7 +7,12 @@ class BollingerBandsIndicator(BaseIndicator):
     def __init__(self, period: int = 20, num_std: float = 2.0):
         self.period = period
         self.num_std = num_std
-        self.outputs = ("bb_upper", "bb_middle", "bb_lower", "bb_width")
+        self.outputs = (
+            f"bb_upper_{period}_{num_std}",
+            f"bb_middle_{period}_{num_std}",
+            f"bb_lower_{period}_{num_std}",
+            f"bb_width_{period}_{num_std}",
+        )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]

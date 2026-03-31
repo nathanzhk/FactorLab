@@ -7,7 +7,7 @@ class TripleExponentialAverageIndicator(BaseIndicator):
     def __init__(self, period: int = 15, signal_period: int = 9):
         self.period = period
         self.signal_period = signal_period
-        self.outputs = ("trix", "trix_signal")
+        self.outputs = (f"trix_{period}_{signal_period}", f"trix_signal_{period}_{signal_period}")
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]

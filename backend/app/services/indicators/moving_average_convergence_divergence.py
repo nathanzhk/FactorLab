@@ -8,7 +8,11 @@ class MovingAverageConvergenceDivergenceIndicator(BaseIndicator):
         self.fast = fast
         self.slow = slow
         self.signal = signal
-        self.outputs = ("macd", "macd_signal", "macd_histogram")
+        self.outputs = (
+            f"macd_{fast}_{slow}_{signal}",
+            f"macd_signal_{fast}_{slow}_{signal}",
+            f"macd_histogram_{fast}_{slow}_{signal}",
+        )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]

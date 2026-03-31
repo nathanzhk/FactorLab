@@ -8,7 +8,10 @@ class StochasticRelativeStrengthIndicator(BaseIndicator):
         self.period = period
         self.k_smooth = k_smooth
         self.d_smooth = d_smooth
-        self.outputs = ("stoch_rsi_k", "stoch_rsi_d")
+        self.outputs = (
+            f"stoch_rsi_k_{period}_{k_smooth}_{d_smooth}",
+            f"stoch_rsi_d_{period}_{k_smooth}_{d_smooth}",
+        )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]

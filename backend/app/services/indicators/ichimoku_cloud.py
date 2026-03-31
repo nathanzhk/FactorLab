@@ -14,11 +14,11 @@ class IchimokuCloudIndicator(BaseIndicator):
         self.kijun_period = kijun_period
         self.senkou_b_period = senkou_b_period
         self.outputs = (
-            "ic_tenkan",
-            "ic_kijun",
-            "ic_senkou_a",
-            "ic_senkou_b",
-            "ic_chikou",
+            f"ic_tenkan_{tenkan_period}_{kijun_period}_{senkou_b_period}",
+            f"ic_kijun_{tenkan_period}_{kijun_period}_{senkou_b_period}",
+            f"ic_senkou_a_{tenkan_period}_{kijun_period}_{senkou_b_period}",
+            f"ic_senkou_b_{tenkan_period}_{kijun_period}_{senkou_b_period}",
+            f"ic_chikou_{tenkan_period}_{kijun_period}_{senkou_b_period}",
         )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:

@@ -4,14 +4,16 @@ from services.indicator import BaseIndicator
 
 
 class ParabolicStopAndReverseIndicator(BaseIndicator):
-    outputs = ("psar", "psar_trend")
-
     def __init__(
         self, af_start: float = 0.02, af_step: float = 0.02, af_max: float = 0.2
     ):
         self.af_start = af_start
         self.af_step = af_step
         self.af_max = af_max
+        self.outputs = (
+            f"psar_{af_start}_{af_step}_{af_max}",
+            f"psar_trend_{af_start}_{af_step}_{af_max}",
+        )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         high_series, low_series, close_series = (

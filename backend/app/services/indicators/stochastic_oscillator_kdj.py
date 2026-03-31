@@ -8,7 +8,11 @@ class StochasticOscillatorKDJIndicator(BaseIndicator):
         self.period = period
         self.k_smooth = k_smooth
         self.d_smooth = d_smooth
-        self.outputs = ("kdj_k", "kdj_d", "kdj_j")
+        self.outputs = (
+            f"kdj_k_{period}_{k_smooth}_{d_smooth}",
+            f"kdj_d_{period}_{k_smooth}_{d_smooth}",
+            f"kdj_j_{period}_{k_smooth}_{d_smooth}",
+        )
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         high, low, close = df[Column.HIGH], df[Column.LOW], df[Column.CLOSE]

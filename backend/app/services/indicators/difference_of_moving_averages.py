@@ -7,7 +7,7 @@ class DifferenceOfMovingAveragesIndicator(BaseIndicator):
     def __init__(self, short_period: int = 10, long_period: int = 50):
         self.short_period = short_period
         self.long_period = long_period
-        self.outputs = ("dma", "dma_ama")
+        self.outputs = (f"dma_{short_period}_{long_period}", f"dma_ama_{short_period}_{long_period}")
 
     def compute(self, df: pd.DataFrame) -> dict[str, pd.Series]:
         close = df[Column.CLOSE]
