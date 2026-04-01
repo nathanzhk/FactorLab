@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.core.database import create_all_tables, get_engine
-from app.routers import backtest, strategy
+from app.routers import agent, backtest, strategy
 
 
 @asynccontextmanager
@@ -29,3 +29,4 @@ app.add_middleware(
 
 app.include_router(strategy.router)
 app.include_router(backtest.router)
+app.include_router(agent.router)

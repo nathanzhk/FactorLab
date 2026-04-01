@@ -7,6 +7,7 @@ from services.decision_tree.logging import DecisionLogNode, DecisionResult
 from services.decision_tree.tree import (
     ComparisonNode,
     ComparisonOperator,
+    DecisionTree,
     LogicalNode,
 )
 
@@ -70,7 +71,7 @@ def _evaluate_and_node(
     child_logs: list[DecisionLogNode] = []
 
     for index, child in enumerate(node.children):
-        child_result, child_log = evaluate(child, row)
+        child_result, child_log = do_evaluate(child, row)
         child_logs.append(child_log)
         if not child_result:
             child_logs.extend(
@@ -89,7 +90,7 @@ def _evaluate_or_node(
     child_logs: list[DecisionLogNode] = []
 
     for index, child in enumerate(node.children):
-        child_result, child_log = evaluate(child, row)
+        child_result, child_log = do_evaluate(child, row)
         child_logs.append(child_log)
         if child_result:
             child_logs.extend(
@@ -101,7 +102,7 @@ def _evaluate_or_node(
     return False, _build_log_node(node, DecisionResult.FALSE, child_logs)
 
 
-def evaluate(
+def do_evaluate(
     node: ComparisonNode | LogicalNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
@@ -112,3 +113,18 @@ def evaluate(
         return _evaluate_and_node(node, row)
 
     return _evaluate_or_node(node, row)
+
+
+def evaluate(
+    tree: DecisionTree,
+    df: pd.DataFrame,
+    result_col: str = "decision_tree_result",
+    log_col: str = "decision_log",
+) -> pd.DataFrame:
+    result_df = df.copy()
+    evaluation_results = result_df.apply(
+        lambda row: do_evaluate(tree.root, row), axis=1
+    ).tolist()
+    result_df[result_col] = [result for result, _ in evaluation_results]
+    result_df[log_col] = [log.model_dump() for _, log in evaluation_results]
+    return result_df

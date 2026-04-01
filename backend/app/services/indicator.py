@@ -20,15 +20,11 @@ class BaseIndicator(ABC):
         raw_values = self.compute(result)
 
         if not isinstance(raw_values, Mapping):
-            raise TypeError(
-                "compute() must return a mapping of output names to pd.Series"
-            )
+            raise TypeError("compute() must return a mapping of output names to pd.Series")
 
         values = pd.DataFrame(raw_values, index=result.index)
 
-        missing_outputs = [
-            output for output in self.outputs if output not in values.columns
-        ]
+        missing_outputs = [output for output in self.outputs if output not in values.columns]
         if missing_outputs:
             raise ValueError(
                 f"compute() missing expected outputs: {', '.join(missing_outputs)}"
@@ -42,11 +38,11 @@ class BaseIndicator(ABC):
 
 class IndicatorPipeline:
     def __init__(self, indicators: list[BaseIndicator]):
-        seen_outputs: set[tuple[str, ...]] = set()
+        seen: set[int] = set()
         self.indicators: list[BaseIndicator] = []
         for indicator in indicators:
-            if indicator.outputs not in seen_outputs:
-                seen_outputs.add(indicator.outputs)
+            if id(indicator) not in seen:
+                seen.add(id(indicator))
                 self.indicators.append(indicator)
 
     def apply(self, df: pd.DataFrame) -> pd.DataFrame:

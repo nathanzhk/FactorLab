@@ -1,0 +1,58 @@
+{
+  "root": {
+    "operator": "AND",
+    "children": [
+      {
+        "operator": "OR",
+        "children": [
+          {
+            "operator": ">",
+            "indicator": {
+              "type": "RelativeStrengthIndicator",
+              "params": {
+                "period": 14
+              }
+            },
+            "output": "rsi_14",
+            "threshold": 30.0
+          },
+          {
+            "operator": ">",
+            "indicator": {
+              "type": "MovingAverageConvergenceDivergenceIndicator",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9
+              }
+            },
+            "output": "macd_hist_fast_12_slow_26_signal_9",
+            "threshold": 0
+          }
+        ]
+      },
+      {
+        "operator": "<",
+        "indicator": {
+          "type": "RelativeStrengthIndicator",
+          "params": {
+            "period": 14
+          }
+        },
+        "output": "rsi_14",
+        "threshold": 70.0
+      },
+      {
+        "operator": ">",
+        "indicator": {
+          "type": "ExponentialMovingAverageIndicator",
+          "params": {
+            "period": 20
+          }
+        },
+        "output": "ema_20",
+        "threshold": 150.0
+      }
+    ]
+  }
+}

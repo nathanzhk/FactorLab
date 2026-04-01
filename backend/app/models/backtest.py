@@ -1,11 +1,10 @@
 from datetime import date, datetime, timezone
-from typing import Literal
 
 from pydantic import BaseModel, model_validator
 from sqlmodel import SQLModel, Field, Column
 from sqlalchemy import JSON
 
-from app.core.constants import BacktestStatus
+from app.core.constants import BacktestStatus, OrderSide
 from app.models.strategy import StrategyConfig
 
 
@@ -31,10 +30,8 @@ class TradeRecord(BaseModel):
     exit_price: float
     entry_time: datetime
     exit_time: datetime
-    quantity: float
     pnl: float
-    pnl_pct: float
-    exit_reason: Literal["signal", "stop_loss", "take_profit"]
+    side: OrderSide
 
 
 class BacktestResult(BaseModel):
@@ -44,9 +41,7 @@ class BacktestResult(BaseModel):
     sharpe_ratio: float
     win_rate: float
     profit_factor: float
-    total_trades: int
     trades: list[TradeRecord]
-    equity_curve: list[dict]
 
 
 class BacktestRun(SQLModel, table=True):

@@ -1,13 +1,23 @@
 from __future__ import annotations
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self, Union
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Discriminator, Field, Tag, model_validator
 from services.indicator import BaseIndicator
 
 ComparisonOperator = Literal["<", "<=", ">", ">=", "==", "!="]
 LogicalOperator = Literal["AND", "OR"]
+
+COMPARISON_OPERATORS = {"<", "<=", ">", ">=", "==", "!="}
+LOGICAL_OPERATORS = {"AND", "OR"}
+
+
+def _node_discriminator(v: dict | BaseModel) -> str:
+    operator = v.get("operator") if isinstance(v, dict) else v.operator
+    if operator in COMPARISON_OPERATORS:
+        return "comparison"
+    return "logical"
 
 
 class ComparisonNode(BaseModel):
@@ -31,7 +41,7 @@ class LogicalNode(BaseModel):
 
     id: str = Field(default_factory=lambda: uuid4().hex)
     operator: LogicalOperator
-    children: list[ComparisonNode | LogicalNode]
+    children: list[DecisionTreeNode]
 
     @model_validator(mode="after")
     def validate_children(self) -> Self:
@@ -40,5 +50,14 @@ class LogicalNode(BaseModel):
         return self
 
 
+DecisionTreeNode = Annotated[
+    Union[
+        Annotated[ComparisonNode, Tag("comparison")],
+        Annotated[LogicalNode, Tag("logical")],
+    ],
+    Discriminator(_node_discriminator),
+]
+
+
 class DecisionTree(BaseModel):
-    root: ComparisonNode | LogicalNode
+    root: DecisionTreeNode

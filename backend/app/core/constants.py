@@ -37,6 +37,8 @@ class SSEEventType(StrEnum):
     RESULT = "result"
     SUGGESTION = "suggestion"
     ERROR = "error"
+    MESSAGE = "message"
+    STRATEGY_UPDATE = "strategy_update"
 
 
 class BacktestStatus(StrEnum):
