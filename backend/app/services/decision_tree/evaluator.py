@@ -10,7 +10,6 @@ from services.decision_tree.tree import (
     DecisionTree,
     LogicalNode,
 )
-from services.indicator import BaseIndicator, IndicatorPipeline
 
 
 def compare(left: Any, operator: ComparisonOperator, right: int | float) -> bool:
@@ -72,7 +71,7 @@ def _evaluate_and_node(
     child_logs: list[DecisionLogNode] = []
 
     for index, child in enumerate(node.children):
-        child_result, child_log = evaluate_row(child, row)
+        child_result, child_log = do_evaluate(child, row)
         child_logs.append(child_log)
         if not child_result:
             child_logs.extend(
@@ -91,7 +90,7 @@ def _evaluate_or_node(
     child_logs: list[DecisionLogNode] = []
 
     for index, child in enumerate(node.children):
-        child_result, child_log = evaluate_row(child, row)
+        child_result, child_log = do_evaluate(child, row)
         child_logs.append(child_log)
         if child_result:
             child_logs.extend(
@@ -103,7 +102,7 @@ def _evaluate_or_node(
     return False, _build_log_node(node, DecisionResult.FALSE, child_logs)
 
 
-def evaluate_row(
+def do_evaluate(
     node: ComparisonNode | LogicalNode,
     row: pd.Series,
 ) -> tuple[bool, DecisionLogNode]:
@@ -116,21 +115,7 @@ def evaluate_row(
     return _evaluate_or_node(node, row)
 
 
-def extract_indicators(tree: DecisionTree) -> list[BaseIndicator]:
-    result: list[BaseIndicator] = []
-
-    def _walk(node: ComparisonNode | LogicalNode) -> None:
-        if isinstance(node, ComparisonNode):
-            result.append(node.indicator)
-        else:
-            for child in node.children:
-                _walk(child)
-
-    _walk(tree.root)
-    return result
-
-
-def evaluate_dataframe(
+def evaluate(
     tree: DecisionTree,
     df: pd.DataFrame,
     result_col: str = "decision_tree_result",
@@ -138,20 +123,8 @@ def evaluate_dataframe(
 ) -> pd.DataFrame:
     result_df = df.copy()
     evaluation_results = result_df.apply(
-        lambda row: evaluate_row(tree.root, row),
-        axis=1,
+        lambda row: do_evaluate(tree.root, row), axis=1
     ).tolist()
     result_df[result_col] = [result for result, _ in evaluation_results]
     result_df[log_col] = [log.model_dump() for _, log in evaluation_results]
     return result_df
-
-
-def evaluate(
-    tree: DecisionTree,
-    df: pd.DataFrame,
-    result_col: str = "decision_tree_result",
-    log_col: str = "decision_log",
-) -> pd.DataFrame:
-    indicators = extract_indicators(tree)
-    df = IndicatorPipeline(indicators).apply(df)
-    return evaluate_dataframe(tree, df, result_col, log_col)

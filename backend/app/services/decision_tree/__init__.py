@@ -1,10 +1,4 @@
-from services.decision_tree.evaluator import (
-    evaluate,
-    evaluate_dataframe,
-    evaluate_row,
-    extract_indicators,
-)
-from app.services.decision_tree.logging import DecisionLogNode, DecisionResult
+from services.decision_tree.evaluator import evaluate, evaluate_dataframe
 from services.decision_tree.tree import (
     COMPARISON_OPERATORS,
     LOGICAL_OPERATORS,
@@ -15,6 +9,8 @@ from services.decision_tree.tree import (
     LogicalNode,
     LogicalOperator,
 )
+
+from app.services.decision_tree.logging import DecisionLogNode, DecisionResult
 
 __all__ = [
     "COMPARISON_OPERATORS",
@@ -27,8 +23,7 @@ __all__ = [
     "DecisionTreeNode",
     "LogicalNode",
     "LogicalOperator",
-    "evaluate",
     "evaluate_dataframe",
     "evaluate_row",
-    "extract_indicators",
 ]
+evaluate
