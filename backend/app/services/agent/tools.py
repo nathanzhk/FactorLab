@@ -322,24 +322,57 @@ def modify_condition(
 
 
 @tool
-def show_strategy(strategy_tree: dict | None = None) -> str:
-    """Show the current strategy as a human-readable tree.
+def switch_side(side: str) -> str:
+    """Switch to building the buy or sell strategy tree.
 
     Args:
-        strategy_tree: Current strategy tree (injected by system, do not provide).
+        side: Which side to switch to: 'buy' or 'sell'
     """
-    return tree_to_readable(strategy_tree)
+    if side not in ("buy", "sell"):
+        return f"Invalid side '{side}'. Must be 'buy' or 'sell'."
+    return json.dumps({"__side_switch__": True, "side": side})
 
 
 @tool
-def finalize_strategy(strategy_tree: dict | None = None) -> str:
-    """Validate and finalize the current strategy. Returns the complete DecisionTree JSON.
+def show_strategy(
+    buy_tree: dict | None = None,
+    sell_tree: dict | None = None,
+    active_side: str = "buy",
+) -> str:
+    """Show the current buy and sell strategy trees.
 
     Args:
-        strategy_tree: Current strategy tree (injected by system, do not provide).
+        buy_tree: Current buy strategy tree (injected by system, do not provide).
+        sell_tree: Current sell strategy tree (injected by system, do not provide).
+        active_side: Currently active side (injected by system, do not provide).
     """
-    if strategy_tree is None:
-        return "No strategy to finalize. Add conditions first."
+    lines = [
+        f"Active side: {active_side.upper()}",
+        "",
+        "Buy Strategy:",
+        tree_to_readable(buy_tree),
+        "",
+        "Sell Strategy:",
+        tree_to_readable(sell_tree),
+    ]
+    return "\n".join(lines)
+
+
+@tool
+def finalize_strategy(
+    buy_tree: dict | None = None,
+    sell_tree: dict | None = None,
+) -> str:
+    """Validate and finalize both buy and sell strategy trees. Returns the complete DecisionTree JSON.
+
+    Args:
+        buy_tree: Current buy strategy tree (injected by system, do not provide).
+        sell_tree: Current sell strategy tree (injected by system, do not provide).
+    """
+    if buy_tree is None:
+        return "No buy strategy defined. Add buy conditions first."
+    if sell_tree is None:
+        return "No sell strategy defined. Switch to 'sell' side and add sell conditions."
 
     def _validate_node(node: dict) -> str | None:
         if "indicator" in node:
@@ -372,12 +405,16 @@ def finalize_strategy(strategy_tree: dict | None = None) -> str:
             return "Node is neither comparison nor logical"
         return None
 
-    error = _validate_node(strategy_tree)
-    if error:
-        return f"Validation error: {error}"
+    for label, tree in [("Buy", buy_tree), ("Sell", sell_tree)]:
+        error = _validate_node(tree)
+        if error:
+            return f"{label} tree validation error: {error}"
 
-    final = {"root": _strip_ids(strategy_tree)}
-    return json.dumps({"__strategy_finalized__": True, "tree": final})
+    return json.dumps({
+        "__strategy_finalized__": True,
+        "buy_tree": {"root": _strip_ids(buy_tree)},
+        "sell_tree": {"root": _strip_ids(sell_tree)},
+    })
 
 
 def _strip_ids(node: dict) -> dict:
@@ -405,6 +442,7 @@ ALL_TOOLS = [
     combine_conditions,
     remove_condition,
     modify_condition,
+    switch_side,
     show_strategy,
     finalize_strategy,
 ]

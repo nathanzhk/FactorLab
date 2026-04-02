@@ -18,11 +18,18 @@ checkpointer = MemorySaver()
 
 _sessions: dict[str, dict[str, Any]] = {}
 
+# Tools that receive both trees instead of the active side's tree
+_BOTH_TREES_TOOLS = {"finalize_strategy", "show_strategy"}
+
 
 def create_session() -> str:
     """Create a new agent session and return its ID."""
     session_id = uuid4().hex
-    _sessions[session_id] = {"strategy_tree": None}
+    _sessions[session_id] = {
+        "buy_tree": None,
+        "sell_tree": None,
+        "active_side": "buy",
+    }
     return session_id
 
 
@@ -42,7 +49,11 @@ def _build_graph() -> StateGraph:
     llm_with_tools = llm.bind_tools(ALL_TOOLS)
 
     async def agent_node(state: StrategyBuilderState) -> dict:
-        system_prompt = build_system_prompt(state.get("strategy_tree"))
+        system_prompt = build_system_prompt(
+            state.get("buy_tree"),
+            state.get("sell_tree"),
+            state.get("active_side", "buy"),
+        )
         messages = [SystemMessage(content=system_prompt)] + state["messages"]
         response = await llm_with_tools.ainvoke(messages)
         return {"messages": [response]}
@@ -51,31 +62,67 @@ def _build_graph() -> StateGraph:
         last_message: AIMessage = state["messages"][-1]
         tool_map = {t.name: t for t in ALL_TOOLS}
         results: list[ToolMessage] = []
-        new_tree = state.get("strategy_tree")
+
+        active_side = state.get("active_side", "buy")
+        buy_tree = state.get("buy_tree")
+        sell_tree = state.get("sell_tree")
+        active_tree = buy_tree if active_side == "buy" else sell_tree
 
         for tool_call in last_message.tool_calls:
             tool_fn = tool_map[tool_call["name"]]
             args = dict(tool_call["args"])
+            param_names = _get_tool_param_names(tool_fn)
 
-            if "strategy_tree" in _get_tool_param_names(tool_fn):
-                args["strategy_tree"] = new_tree
+            if tool_call["name"] in _BOTH_TREES_TOOLS:
+                if "buy_tree" in param_names:
+                    args["buy_tree"] = buy_tree
+                if "sell_tree" in param_names:
+                    args["sell_tree"] = sell_tree
+                if "active_side" in param_names:
+                    args["active_side"] = active_side
+            elif "strategy_tree" in param_names:
+                args["strategy_tree"] = active_tree
 
             result = tool_fn.invoke(args)
 
-            if isinstance(result, str) and "__strategy_update__" in result:
+            if isinstance(result, str) and "__side_switch__" in result:
                 parsed = json.loads(result)
-                new_tree = parsed["tree"]
-                result = f"Strategy updated.\n{_format_tree_for_tool_message(new_tree)}"
+                active_side = parsed["side"]
+                active_tree = buy_tree if active_side == "buy" else sell_tree
+                result = f"Switched to {active_side.upper()} side."
+
+            elif isinstance(result, str) and "__strategy_update__" in result:
+                parsed = json.loads(result)
+                active_tree = parsed["tree"]
+                if active_side == "buy":
+                    buy_tree = active_tree
+                else:
+                    sell_tree = active_tree
+                result = (
+                    f"{active_side.upper()} strategy updated.\n"
+                    f"{_format_tree_for_tool_message(active_tree)}"
+                )
+
             elif isinstance(result, str) and "__strategy_finalized__" in result:
                 parsed = json.loads(result)
-                new_tree = parsed["tree"]
-                result = f"Strategy finalized!\n```json\n{json.dumps(parsed['tree'], indent=2)}\n```"
+                buy_tree = parsed["buy_tree"]
+                sell_tree = parsed["sell_tree"]
+                result = (
+                    f"Strategy finalized!\n"
+                    f"Buy tree:\n```json\n{json.dumps(parsed['buy_tree'], indent=2)}\n```\n"
+                    f"Sell tree:\n```json\n{json.dumps(parsed['sell_tree'], indent=2)}\n```"
+                )
 
             results.append(
                 ToolMessage(content=result, tool_call_id=tool_call["id"])
             )
 
-        return {"messages": results, "strategy_tree": new_tree}
+        return {
+            "messages": results,
+            "buy_tree": buy_tree,
+            "sell_tree": sell_tree,
+            "active_side": active_side,
+        }
 
     def should_continue(state: StrategyBuilderState) -> str:
         last_message = state["messages"][-1]
@@ -107,6 +154,14 @@ def _format_tree_for_tool_message(tree: dict | None) -> str:
 _compiled_graph = _build_graph().compile(checkpointer=checkpointer)
 
 
+def _sync_session(session_id: str, snapshot_values: dict) -> None:
+    """Sync graph state back to the session dict."""
+    session = _sessions.setdefault(session_id, {})
+    for key in ("buy_tree", "sell_tree", "active_side"):
+        if key in snapshot_values:
+            session[key] = snapshot_values[key]
+
+
 async def stream_agent_response(
     session_id: str, user_text: str
 ) -> AsyncGenerator[dict, None]:
@@ -115,10 +170,13 @@ async def stream_agent_response(
     Yields dicts with {"type": SSEEventType, "content": str}.
     """
     config = {"configurable": {"thread_id": session_id}}
-    input_state = {"messages": [HumanMessage(content=user_text)]}
+    input_state: dict[str, Any] = {"messages": [HumanMessage(content=user_text)]}
 
     if session_id in _sessions:
-        input_state["strategy_tree"] = _sessions[session_id].get("strategy_tree")
+        sess = _sessions[session_id]
+        input_state["buy_tree"] = sess.get("buy_tree")
+        input_state["sell_tree"] = sess.get("sell_tree")
+        input_state["active_side"] = sess.get("active_side", "buy")
 
     async for event in _compiled_graph.astream_events(
         input_state, config, version="v2"
@@ -142,21 +200,23 @@ async def stream_agent_response(
         elif kind == "on_tool_end":
             output = event["data"].get("output", "")
             if isinstance(output, str) and (
-                "Strategy updated" in output or "Strategy finalized" in output
+                "strategy updated" in output.lower()
+                or "strategy finalized" in output.lower()
+                or "Switched to" in output
             ):
                 snapshot = await _compiled_graph.aget_state(config)
-                tree = snapshot.values.get("strategy_tree")
-                if tree is not None:
-                    _sessions.setdefault(session_id, {})["strategy_tree"] = tree
-                    yield {
-                        "type": SSEEventType.STRATEGY_UPDATE,
-                        "content": json.dumps(tree),
-                    }
+                _sync_session(session_id, snapshot.values)
+                yield {
+                    "type": SSEEventType.STRATEGY_UPDATE,
+                    "content": json.dumps({
+                        "buy_tree": snapshot.values.get("buy_tree"),
+                        "sell_tree": snapshot.values.get("sell_tree"),
+                        "active_side": snapshot.values.get("active_side", "buy"),
+                    }),
+                }
 
     snapshot = await _compiled_graph.aget_state(config)
-    final_tree = snapshot.values.get("strategy_tree")
-    if final_tree is not None and session_id in _sessions:
-        _sessions[session_id]["strategy_tree"] = final_tree
+    _sync_session(session_id, snapshot.values)
 
 
 async def get_current_state(session_id: str) -> dict:
@@ -164,14 +224,18 @@ async def get_current_state(session_id: str) -> dict:
     config = {"configurable": {"thread_id": session_id}}
     try:
         snapshot = await _compiled_graph.aget_state(config)
-        tree = snapshot.values.get("strategy_tree")
         messages = snapshot.values.get("messages", [])
         return {
-            "strategy_tree": tree,
+            "buy_tree": snapshot.values.get("buy_tree"),
+            "sell_tree": snapshot.values.get("sell_tree"),
+            "active_side": snapshot.values.get("active_side", "buy"),
             "message_count": len(messages),
         }
     except Exception:
+        sess = _sessions.get(session_id, {})
         return {
-            "strategy_tree": _sessions.get(session_id, {}).get("strategy_tree"),
+            "buy_tree": sess.get("buy_tree"),
+            "sell_tree": sess.get("sell_tree"),
+            "active_side": sess.get("active_side", "buy"),
             "message_count": 0,
         }

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.constants import SSEEventType
 from app.dependencies import get_db_session
 from app.models.strategy import Strategy
+from services.agent.converter import dict_to_decision_tree
 from services.agent.graph import (
     create_session,
     get_current_state,
@@ -27,7 +28,9 @@ class ChatMessage(BaseModel):
 
 
 class SessionStateResponse(BaseModel):
-    strategy_tree: dict | None
+    buy_tree: dict | None
+    sell_tree: dict | None
+    active_side: str
     message_count: int
 
 
@@ -61,7 +64,9 @@ async def get_state(session_id: str) -> SessionStateResponse:
 
     state = await get_current_state(session_id)
     return SessionStateResponse(
-        strategy_tree=state["strategy_tree"],
+        buy_tree=state["buy_tree"],
+        sell_tree=state["sell_tree"],
+        active_side=state["active_side"],
         message_count=state["message_count"],
     )
 
@@ -76,18 +81,28 @@ async def finalize(
     if session_meta is None:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    tree = session_meta.get("strategy_tree")
-    if tree is None:
-        raise HTTPException(status_code=400, detail="No strategy to finalize")
+    buy_tree_dict = session_meta.get("buy_tree")
+    sell_tree_dict = session_meta.get("sell_tree")
 
-    # The tree at this point should be {"root": ...} if finalize_strategy tool was used,
-    # otherwise wrap it
-    if "root" not in tree:
-        tree = {"root": tree}
+    if buy_tree_dict is None:
+        raise HTTPException(status_code=400, detail="No buy strategy defined")
+    if sell_tree_dict is None:
+        raise HTTPException(status_code=400, detail="No sell strategy defined")
+
+    # Validate that the dicts convert to proper DecisionTree objects
+    try:
+        dict_to_decision_tree(buy_tree_dict)
+        dict_to_decision_tree(sell_tree_dict)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"Invalid strategy tree: {e}")
+
+    # Wrap trees with "root" key if not already present
+    buy_config = buy_tree_dict if "root" in buy_tree_dict else {"root": buy_tree_dict}
+    sell_config = sell_tree_dict if "root" in sell_tree_dict else {"root": sell_tree_dict}
 
     strategy = Strategy(
         user_text="Built via agent chat",
-        parsed_config=tree,
+        parsed_config={"buy_tree": buy_config, "sell_tree": sell_config},
     )
     session.add(strategy)
     await session.commit()
