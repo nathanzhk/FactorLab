@@ -3,10 +3,23 @@ from pydantic import ValidationError
 
 from app.models.strategy import (
     Strategy,
-    StrategyCondition,
     StrategyConfig,
     StrategyRequest,
 )
+from services.decision_tree.tree import DecisionTree
+from services.indicators.relative_strength import RelativeStrengthIndicator
+
+
+def _make_simple_tree() -> DecisionTree:
+    rsi = RelativeStrengthIndicator(period=14)
+    return DecisionTree(
+        root={
+            "operator": "<",
+            "indicator": rsi,
+            "output": "rsi_14",
+            "threshold": 30.0,
+        }
+    )
 
 
 class TestStrategyRequest:
@@ -28,48 +41,50 @@ class TestStrategyRequest:
             StrategyRequest(text="")
 
 
-class TestStrategyCondition:
-    def test_valid_condition(self):
-        cond = StrategyCondition(indicator="RSI", operator="<", value=30.0)
-        assert cond.indicator == "RSI"
-        assert cond.operator == "<"
-        assert cond.value == 30.0
-
-    def test_invalid_operator_rejected(self):
-        with pytest.raises(ValidationError):
-            StrategyCondition(indicator="RSI", operator="LIKE", value=30.0)
-
-
 class TestStrategyConfig:
     def test_valid_config(self):
         config = StrategyConfig(
             symbol="BTCUSDT",
             timeframe="1h",
-            entry_conditions=[
-                StrategyCondition(indicator="RSI", operator="<", value=30.0)
-            ],
-            exit_conditions=[
-                StrategyCondition(indicator="RSI", operator=">", value=70.0)
-            ],
-            take_profit=0.05,
-            stop_loss=0.02,
-            position_size=0.1,
+            initial_capital=10000.0,
+            buy_tree=_make_simple_tree(),
+            buy_size_pct=0.1,
+            sell_tree=_make_simple_tree(),
+            sell_size_pct=0.5,
+            stop_loss_pct=0.05,
+            take_profit_pct=0.10,
         )
         assert config.symbol == "BTCUSDT"
-        assert len(config.entry_conditions) == 1
+        assert config.initial_capital == 10000.0
+        assert config.buy_size_pct == 0.1
+        assert config.sell_size_pct == 0.5
 
-    def test_missing_entry_conditions_rejected(self):
+    def test_invalid_buy_size_pct_rejected(self):
         with pytest.raises(ValidationError):
             StrategyConfig(
                 symbol="BTCUSDT",
                 timeframe="1h",
-                entry_conditions=[],
-                exit_conditions=[
-                    StrategyCondition(indicator="RSI", operator=">", value=70.0)
-                ],
-                take_profit=0.05,
-                stop_loss=0.02,
-                position_size=0.1,
+                initial_capital=10000.0,
+                buy_tree=_make_simple_tree(),
+                buy_size_pct=1.5,
+                sell_tree=_make_simple_tree(),
+                sell_size_pct=0.5,
+                stop_loss_pct=0.05,
+                take_profit_pct=0.10,
+            )
+
+    def test_zero_initial_capital_rejected(self):
+        with pytest.raises(ValidationError):
+            StrategyConfig(
+                symbol="BTCUSDT",
+                timeframe="1h",
+                initial_capital=0,
+                buy_tree=_make_simple_tree(),
+                buy_size_pct=0.1,
+                sell_tree=_make_simple_tree(),
+                sell_size_pct=0.5,
+                stop_loss_pct=0.05,
+                take_profit_pct=0.10,
             )
 
 

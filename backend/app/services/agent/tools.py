@@ -38,7 +38,7 @@ def _remove_node(tree: dict, node_id: str) -> dict | None:
     return tree
 
 
-def _tree_to_readable(tree: dict | None, indent: int = 0) -> str:
+def tree_to_readable(tree: dict | None, indent: int = 0) -> str:
     """Convert a strategy tree dict to a human-readable string."""
     if tree is None:
         return "(empty strategy)"
@@ -56,7 +56,7 @@ def _tree_to_readable(tree: dict | None, indent: int = 0) -> str:
         )
 
     children_str = "\n".join(
-        _tree_to_readable(child, indent + 1) for child in tree.get("children", [])
+        tree_to_readable(child, indent + 1) for child in tree.get("children", [])
     )
     return f"{prefix}[{tree.get('id', '?')[:8]}] {op}:\n{children_str}"
 
@@ -328,7 +328,7 @@ def show_strategy(strategy_tree: dict | None = None) -> str:
     Args:
         strategy_tree: Current strategy tree (injected by system, do not provide).
     """
-    return _tree_to_readable(strategy_tree)
+    return tree_to_readable(strategy_tree)
 
 
 @tool

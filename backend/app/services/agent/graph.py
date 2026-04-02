@@ -100,8 +100,8 @@ def _get_tool_param_names(tool_fn: Any) -> set[str]:
 
 
 def _format_tree_for_tool_message(tree: dict | None) -> str:
-    from services.agent.tools import _tree_to_readable
-    return _tree_to_readable(tree)
+    from services.agent.tools import tree_to_readable
+    return tree_to_readable(tree)
 
 
 _compiled_graph = _build_graph().compile(checkpointer=checkpointer)
@@ -141,16 +141,9 @@ async def stream_agent_response(
 
         elif kind == "on_tool_end":
             output = event["data"].get("output", "")
-            if isinstance(output, str) and "Strategy updated" in output:
-                snapshot = await _compiled_graph.aget_state(config)
-                tree = snapshot.values.get("strategy_tree")
-                if tree is not None:
-                    _sessions.setdefault(session_id, {})["strategy_tree"] = tree
-                    yield {
-                        "type": SSEEventType.STRATEGY_UPDATE,
-                        "content": json.dumps(tree),
-                    }
-            elif isinstance(output, str) and "Strategy finalized" in output:
+            if isinstance(output, str) and (
+                "Strategy updated" in output or "Strategy finalized" in output
+            ):
                 snapshot = await _compiled_graph.aget_state(config)
                 tree = snapshot.values.get("strategy_tree")
                 if tree is not None:

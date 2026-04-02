@@ -1,5 +1,5 @@
 from services.agent.registry import get_indicator_summary
-from services.agent.tools import _tree_to_readable
+from services.agent.tools import tree_to_readable
 
 SYSTEM_PROMPT_TEMPLATE = """\
 You are a quantitative trading strategy assistant. You help users build \
@@ -38,7 +38,7 @@ pass the current strategy tree via the strategy_tree parameter.
 
 def build_system_prompt(strategy_tree: dict | None) -> str:
     """Build the system prompt with current indicator summary and strategy state."""
-    strategy_state = _tree_to_readable(strategy_tree)
+    strategy_state = tree_to_readable(strategy_tree)
     return SYSTEM_PROMPT_TEMPLATE.format(
         indicator_summary=get_indicator_summary(),
         strategy_state=strategy_state,
