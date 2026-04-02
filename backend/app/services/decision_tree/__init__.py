@@ -1,4 +1,4 @@
-from services.decision_tree.evaluator import do_evaluate, evaluate
+from services.decision_tree.evaluator import evaluate
 from services.decision_tree.tree import (
     ComparisonNode,
     ComparisonOperator,
@@ -17,6 +17,5 @@ __all__ = [
     "DecisionTree",
     "LogicalNode",
     "LogicalOperator",
-    "do_evaluate",
     "evaluate",
 ]

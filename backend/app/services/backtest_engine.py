@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import Literal
 
 import pandas as pd
-from services.decision_tree.evaluator import do_evaluate
+from services.decision_tree.evaluator import evaluate
 from services.decision_tree.tree import ComparisonNode, DecisionTree, LogicalNode
 from services.indicator import BaseIndicator, IndicatorPipeline
 
@@ -22,14 +23,14 @@ class PortfolioState:
 def extract_indicators(tree: DecisionTree) -> list[BaseIndicator]:
     result: list[BaseIndicator] = []
 
-    def _walk(node: ComparisonNode | LogicalNode) -> None:
+    def traverse(node: ComparisonNode | LogicalNode) -> None:
         if isinstance(node, ComparisonNode):
             result.append(node.indicator)
         else:
             for child in node.children:
-                _walk(child)
+                traverse(child)
 
-    _walk(tree.root)
+    traverse(tree.root)
     return result
 
 
@@ -78,7 +79,7 @@ def _execute_sell(
     state: PortfolioState,
     price: float,
     sell_qty: float,
-    exit_reason: str,
+    exit_reason: Literal["signal", "stop_loss", "take_profit"],
     config: StrategyConfig,
 ) -> TradeRecord | None:
     if sell_qty <= 0 or state.position_qty <= 0:
@@ -89,8 +90,9 @@ def _execute_sell(
     proceeds = sell_qty * exec_price
     commission = proceeds * config.commission_rate
 
-    pnl = (exec_price - state.avg_entry_price) * sell_qty - commission
-    pnl_pct = (exec_price - state.avg_entry_price) / state.avg_entry_price if state.avg_entry_price else 0.0
+    entry_price = state.avg_entry_price
+    pnl = (exec_price - entry_price) * sell_qty - commission
+    pnl_pct = (exec_price - entry_price) / entry_price if entry_price else 0.0
 
     state.position_qty -= sell_qty
     state.cash += proceeds - commission
@@ -99,7 +101,7 @@ def _execute_sell(
         state.avg_entry_price = 0.0
 
     return TradeRecord(
-        entry_price=state.avg_entry_price if state.position_qty > 0 else exec_price,
+        entry_price=entry_price,
         exit_price=exec_price,
         entry_time=pd.Timestamp(0),  # placeholder, set by caller
         exit_time=pd.Timestamp(0),
@@ -118,7 +120,7 @@ def run_backtest_sync(
     # Phase 1: compute all indicators
     buy_indicators = extract_indicators(config.buy_tree)
     sell_indicators = extract_indicators(config.sell_tree)
-    result_df = IndicatorPipeline(buy_indicators + sell_indicators).apply(df)
+    df = IndicatorPipeline(buy_indicators + sell_indicators).apply(df)
 
     state = PortfolioState(cash=config.initial_capital)
 
@@ -129,14 +131,14 @@ def run_backtest_sync(
     trade_record_col: list[dict | None] = []
     current_equity_col: list[float] = []
 
-    for i in range(len(result_df)):
-        row = result_df.iloc[i]
+    for i in range(len(df)):
+        row = df.iloc[i]
         close_price = row["close"]
         row_time = row["datetime"]
 
         # Evaluate both trees
-        buy_res, buy_log = do_evaluate(config.buy_tree.root, row)
-        sell_res, sell_log = do_evaluate(config.sell_tree.root, row)
+        buy_res, buy_log = evaluate(config.buy_tree.root, row)
+        sell_res, sell_log = evaluate(config.sell_tree.root, row)
 
         buy_decision_res_col.append(buy_res)
         buy_decision_log_col.append(buy_log.model_dump())
@@ -177,8 +179,8 @@ def run_backtest_sync(
         current_equity_col.append(equity)
 
     # Force-close remaining position at last row
-    if state.position_qty > 0 and len(result_df) > 0:
-        last_row = result_df.iloc[-1]
+    if state.position_qty > 0 and len(df) > 0:
+        last_row = df.iloc[-1]
         trade = _execute_sell(
             state, last_row["close"], state.position_qty, "signal", config
         )
@@ -188,11 +190,11 @@ def run_backtest_sync(
             trade_record_col[-1] = trade.model_dump()
             current_equity_col[-1] = state.cash
 
-    result_df["buy_decision_res"] = buy_decision_res_col
-    result_df["buy_decision_log"] = buy_decision_log_col
-    result_df["sell_decision_res"] = sell_decision_res_col
-    result_df["sell_decision_log"] = sell_decision_log_col
-    result_df["trade_record"] = trade_record_col
-    result_df["current_equity"] = current_equity_col
-
-    return result_df
+    return df.assign(
+        buy_decision_res=buy_decision_res_col,
+        buy_decision_log=pd.Series(buy_decision_log_col, index=df.index),
+        sell_decision_res=sell_decision_res_col,
+        sell_decision_log=pd.Series(sell_decision_log_col, index=df.index),
+        trade_record=pd.Series(trade_record_col, index=df.index),
+        current_equity=current_equity_col,
+    )
