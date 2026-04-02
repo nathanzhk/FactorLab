@@ -8,7 +8,6 @@ from services.decision_tree.evaluator import evaluate
 from services.decision_tree.tree import ComparisonNode, DecisionTree, LogicalNode
 from services.indicator import BaseIndicator, IndicatorPipeline
 
-from app.core.constants import OrderSide
 from app.models.backtest import TradeRecord
 from app.models.strategy import StrategyConfig
 
@@ -116,7 +115,6 @@ def _execute_sell(
         quantity=sell_qty,
         pnl=pnl,
         pnl_pct=pnl_pct,
-        side=OrderSide.SELL,
         exit_reason=exit_reason,
     )
 
@@ -156,14 +154,14 @@ def run_backtest_sync(
         # Priority 1: stop-loss / take-profit
         if state.position_qty > 0 and state.avg_entry_price > 0:
             unrealized_pct = (close_price - state.avg_entry_price) / state.avg_entry_price
-            if unrealized_pct <= -config.stop_loss_pct:
+            if config.stop_loss_pct > 0 and unrealized_pct <= -config.stop_loss_pct:
                 trade = _execute_sell(
                     state, close_price, state.position_qty, "stop_loss", config
                 )
                 if trade is not None:
                     trade.exit_time = row_time
                     trades.append(trade)
-            elif unrealized_pct >= config.take_profit_pct:
+            elif config.take_profit_pct > 0 and unrealized_pct >= config.take_profit_pct:
                 trade = _execute_sell(
                     state, close_price, state.position_qty, "take_profit", config
                 )

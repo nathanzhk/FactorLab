@@ -42,11 +42,11 @@ class BaseIndicator(ABC):
 
 class IndicatorPipeline:
     def __init__(self, indicators: list[BaseIndicator]):
-        existed: set[int] = set()
+        seen_outputs: set[tuple[str, ...]] = set()
         self.indicators: list[BaseIndicator] = []
         for indicator in indicators:
-            if id(indicator) not in existed:
-                existed.add(id(indicator))
+            if indicator.outputs not in seen_outputs:
+                seen_outputs.add(indicator.outputs)
                 self.indicators.append(indicator)
 
     def apply(self, df: pd.DataFrame) -> pd.DataFrame:

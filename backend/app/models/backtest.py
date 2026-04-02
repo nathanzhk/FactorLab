@@ -5,7 +5,7 @@ from pydantic import BaseModel, model_validator
 from sqlmodel import SQLModel, Field, Column
 from sqlalchemy import JSON
 
-from app.core.constants import BacktestStatus, OrderSide
+from app.core.constants import BacktestStatus
 from app.models.strategy import StrategyConfig
 
 
@@ -34,7 +34,6 @@ class TradeRecord(BaseModel):
     quantity: float
     pnl: float
     pnl_pct: float
-    side: OrderSide
     exit_reason: Literal["signal", "stop_loss", "take_profit"]
 
 

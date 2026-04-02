@@ -10,7 +10,7 @@ from app.models.backtest import (
     BacktestResult,
     BacktestRun,
 )
-from app.core.constants import BacktestStatus, OrderSide
+from app.core.constants import BacktestStatus
 from services.decision_tree.tree import DecisionTree
 from services.indicators.relative_strength import RelativeStrengthIndicator
 
@@ -87,11 +87,9 @@ class TestTradeRecord:
             quantity=0.1,
             pnl=200.0,
             pnl_pct=0.04,
-            side=OrderSide.BUY,
             exit_reason="signal",
         )
         assert trade.pnl == 200.0
-        assert trade.side == OrderSide.BUY
         assert trade.quantity == 0.1
         assert trade.exit_reason == "signal"
 
