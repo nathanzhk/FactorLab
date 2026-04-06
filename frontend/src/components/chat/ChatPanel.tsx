@@ -37,7 +37,7 @@ export function ChatPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col border-r border-border">
+    <div className="flex h-full min-h-0 flex-col border-r border-border">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <span className="text-sm font-medium">{t('app.title')}</span>
         <button
