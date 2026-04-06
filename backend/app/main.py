@@ -1,23 +1,10 @@
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.core.database import create_all_tables, get_engine
 from app.routers import agent, backtest, strategy
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    engine = get_engine()
-    await create_all_tables(engine)
-    yield
-    await engine.dispose()
-
-
-app = FastAPI(title="QuantCopilot", lifespan=lifespan)
+app = FastAPI(title="QuantCopilot")
 
 app.add_middleware(
     CORSMiddleware,
