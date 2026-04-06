@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { createChart, type IChartApi, type ISeriesApi, ColorType } from 'lightweight-charts'
+import { createChart, type IChartApi, type ISeriesApi, ColorType, CandlestickSeries, createSeriesMarkers } from 'lightweight-charts'
 import { useBacktestStore } from '@/stores/backtestStore'
 import { useTheme } from '@/components/common/ThemeProvider'
 
@@ -7,6 +7,7 @@ export function CandlestickChart() {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const markersRef = useRef<ReturnType<typeof createSeriesMarkers> | null>(null)
   const candles = useBacktestStore((s) => s.candles)
   const markers = useBacktestStore((s) => s.markers)
   const { theme } = useTheme()
@@ -39,7 +40,7 @@ export function CandlestickChart() {
       },
     })
 
-    const series = chart.addCandlestickSeries({
+    const series = chart.addSeries(CandlestickSeries, {
       upColor: '#22c55e',
       downColor: '#ef4444',
       borderDownColor: '#ef4444',
@@ -63,6 +64,7 @@ export function CandlestickChart() {
 
     return () => {
       observer.disconnect()
+      markersRef.current = null
       chart.remove()
     }
   }, [theme])
@@ -81,15 +83,28 @@ export function CandlestickChart() {
     )
 
     if (markers.length > 0) {
-      seriesRef.current.setMarkers(
-        markers.map((m) => ({
-          time: m.time as unknown as import('lightweight-charts').Time,
-          position: m.position,
-          color: m.color,
-          shape: m.shape,
-          text: m.text,
-        })),
-      )
+      if (markersRef.current) {
+        markersRef.current.setMarkers(
+          markers.map((m) => ({
+            time: m.time as unknown as import('lightweight-charts').Time,
+            position: m.position,
+            color: m.color,
+            shape: m.shape,
+            text: m.text,
+          })),
+        )
+      } else {
+        markersRef.current = createSeriesMarkers(
+          seriesRef.current,
+          markers.map((m) => ({
+            time: m.time as unknown as import('lightweight-charts').Time,
+            position: m.position,
+            color: m.color,
+            shape: m.shape,
+            text: m.text,
+          })),
+        )
+      }
     }
 
     chartRef.current?.timeScale().fitContent()
