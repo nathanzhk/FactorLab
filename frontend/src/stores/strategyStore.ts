@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Strategy } from '@/types'
-import { getSessionState, getStrategyHistory, finalizeStrategy } from '@/services/api'
+import { getSessionState, getStrategyHistory, finalizeStrategy, getStrategy } from '@/services/api'
 
 interface StrategyState {
   buyTree: Record<string, unknown> | null
@@ -14,6 +14,7 @@ interface StrategyState {
   fetchHistory: () => Promise<void>
   finalize: (sessionId: string) => Promise<Strategy | null>
   selectStrategy: (id: number | null) => void
+  loadStrategy: (id: number) => Promise<void>
   reset: () => void
 }
 
@@ -64,6 +65,23 @@ export const useStrategyStore = create<StrategyState>((set) => ({
   },
 
   selectStrategy: (id) => set({ selectedStrategyId: id }),
+
+  loadStrategy: async (id) => {
+    set({ isLoading: true })
+    try {
+      const strategy = await getStrategy(id)
+      const config = strategy.parsed_config
+      set({
+        buyTree: (config.buy_tree as Record<string, unknown>) ?? null,
+        sellTree: (config.sell_tree as Record<string, unknown>) ?? null,
+        selectedStrategyId: strategy.id,
+      })
+    } catch {
+      // silently fail
+    } finally {
+      set({ isLoading: false })
+    }
+  },
 
   reset: () =>
     set({

@@ -1,11 +1,7 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, model_validator
-from sqlmodel import SQLModel, Field, Column
-from sqlalchemy import JSON
-
-from app.core.constants import BacktestStatus
 from app.models.strategy import StrategyConfig
 
 
@@ -47,12 +43,3 @@ class BacktestResult(BaseModel):
     total_trades: int
     trades: list[TradeRecord]
     equity_curve: list[dict]
-
-
-class BacktestRun(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    strategy_id: int
-    status: BacktestStatus = Field(default=BacktestStatus.PENDING)
-    result: dict | None = Field(default=None, sa_column=Column(JSON))
-    error_message: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

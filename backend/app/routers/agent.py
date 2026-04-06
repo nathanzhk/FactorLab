@@ -1,13 +1,9 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import SSEEventType
-from app.dependencies import get_db_session
-from app.models.strategy import Strategy
 from services.agent.converter import dict_to_decision_tree
 from services.agent.graph import (
     create_session,
@@ -72,11 +68,8 @@ async def get_state(session_id: str) -> SessionStateResponse:
 
 
 @router.post("/chat/{session_id}/finalize")
-async def finalize(
-    session_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> Strategy:
-    """Finalize the current strategy and save it to the database."""
+async def finalize(session_id: str) -> dict:
+    """Finalize the current strategy and return it."""
     session_meta = get_session(session_id)
     if session_meta is None:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -100,11 +93,4 @@ async def finalize(
     buy_config = buy_tree_dict if "root" in buy_tree_dict else {"root": buy_tree_dict}
     sell_config = sell_tree_dict if "root" in sell_tree_dict else {"root": sell_tree_dict}
 
-    strategy = Strategy(
-        user_text="Built via agent chat",
-        parsed_config={"buy_tree": buy_config, "sell_tree": sell_config},
-    )
-    session.add(strategy)
-    await session.commit()
-    await session.refresh(strategy)
-    return strategy
+    return {"buy_tree": buy_config, "sell_tree": sell_config}

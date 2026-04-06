@@ -8,9 +8,7 @@ from app.models.backtest import (
     BacktestRequest,
     TradeRecord,
     BacktestResult,
-    BacktestRun,
 )
-from app.core.constants import BacktestStatus
 from services.decision_tree.tree import DecisionTree
 from services.indicators.relative_strength import RelativeStrengthIndicator
 
@@ -112,9 +110,3 @@ class TestBacktestResult:
         assert result.total_trades == 0
 
 
-class TestBacktestRun:
-    def test_defaults(self):
-        run = BacktestRun(strategy_id=1)
-        assert run.status == BacktestStatus.PENDING
-        assert run.result is None
-        assert run.error_message is None

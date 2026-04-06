@@ -1,5 +1,27 @@
 import { create } from 'zustand'
-import type { BacktestResult, TradeRecord, EquityPoint, CandlestickData, TradeMarker } from '@/types'
+import type { BacktestRequest, BacktestResult, TradeRecord, EquityPoint, CandlestickData, TradeMarker } from '@/types'
+import { streamBacktest } from '@/services/api'
+
+function tradeToMarkers(trade: TradeRecord): TradeMarker[] {
+  const markers: TradeMarker[] = []
+  markers.push({
+    time: trade.entry_time,
+    position: 'belowBar',
+    color: '#22c55e',
+    shape: 'arrowUp',
+    text: `Buy ${trade.quantity.toFixed(4)}`,
+    price: trade.entry_price,
+  })
+  markers.push({
+    time: trade.exit_time,
+    position: 'aboveBar',
+    color: '#ef4444',
+    shape: 'arrowDown',
+    text: `${trade.exit_reason} ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)}`,
+    price: trade.exit_price,
+  })
+  return markers
+}
 
 interface BacktestState {
   status: 'idle' | 'running' | 'completed' | 'failed'
@@ -20,9 +42,11 @@ interface BacktestState {
   setEquityCurve: (curve: EquityPoint[]) => void
   setError: (error: string) => void
   reset: () => void
+  runBacktest: (request: BacktestRequest) => Promise<void>
+  loadResult: (result: BacktestResult, candles: CandlestickData[]) => void
 }
 
-export const useBacktestStore = create<BacktestState>((set) => ({
+export const useBacktestStore = create<BacktestState>((set, get) => ({
   status: 'idle',
   progress: 0,
   result: null,
@@ -58,4 +82,61 @@ export const useBacktestStore = create<BacktestState>((set) => ({
       markers: [],
       error: null,
     }),
+
+  runBacktest: async (request: BacktestRequest) => {
+    const { reset, setStatus, setProgress, setCandles, setResult, setError } = get()
+    reset()
+    setStatus('running')
+
+    try {
+      for await (const event of streamBacktest(request)) {
+        const content = typeof event.content === 'string'
+          ? JSON.parse(event.content)
+          : event.content
+
+        switch (event.type) {
+          case 'candles':
+            setCandles(content)
+            break
+          case 'progress':
+            setProgress(content.percent)
+            break
+          case 'trade': {
+            const trade = content as TradeRecord
+            const markers = tradeToMarkers(trade)
+            set((s) => ({
+              trades: [...s.trades, trade],
+              markers: [...s.markers, ...markers],
+            }))
+            break
+          }
+          case 'result':
+            setResult(content as BacktestResult)
+            break
+          case 'error':
+            setError(typeof content === 'string' ? content : JSON.stringify(content))
+            break
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Backtest failed')
+    }
+  },
+
+  loadResult: (result, candles) => {
+    const markers: TradeMarker[] = []
+    for (const trade of result.trades) {
+      markers.push(...tradeToMarkers(trade))
+    }
+    set({
+      status: 'completed',
+      progress: 100,
+      result,
+      trades: result.trades,
+      equityCurve: result.equity_curve,
+      candles,
+      markers,
+      error: null,
+    })
+  },
 }))

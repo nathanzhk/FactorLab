@@ -2,26 +2,44 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, History } from 'lucide-react'
 import { useStrategyStore } from '@/stores/strategyStore'
+import { useBacktestStore } from '@/stores/backtestStore'
 import { useChatStore } from '@/stores/chatStore'
+import { getLatestBacktest } from '@/services/api'
 import { cn } from '@/lib/utils'
 
 export function StrategyHistory() {
   const { t } = useTranslation()
   const strategies = useStrategyStore((s) => s.savedStrategies)
   const selectedId = useStrategyStore((s) => s.selectedStrategyId)
-  const selectStrategy = useStrategyStore((s) => s.selectStrategy)
+  const loadStrategy = useStrategyStore((s) => s.loadStrategy)
   const fetchHistory = useStrategyStore((s) => s.fetchHistory)
   const clearMessages = useChatStore((s) => s.clearMessages)
   const startSession = useChatStore((s) => s.startSession)
   const resetStrategy = useStrategyStore((s) => s.reset)
+  const resetBacktest = useBacktestStore((s) => s.reset)
 
   useEffect(() => {
     fetchHistory()
   }, [fetchHistory])
 
+  const handleSelect = async (id: number) => {
+    await loadStrategy(id)
+    // Load latest backtest results if available
+    try {
+      const run = await getLatestBacktest(id)
+      if (run?.result) {
+        useBacktestStore.getState().setResult(run.result)
+      } else {
+        resetBacktest()
+      }
+    } catch {
+      resetBacktest()
+    }
+  }
+
   const handleNew = () => {
-    selectStrategy(null)
     resetStrategy()
+    resetBacktest()
     clearMessages()
     startSession()
   }
@@ -36,7 +54,7 @@ export function StrategyHistory() {
         {strategies.map((s) => (
           <button
             key={s.id}
-            onClick={() => selectStrategy(s.id)}
+            onClick={() => handleSelect(s.id)}
             className={cn(
               'shrink-0 rounded-md border px-2.5 py-1 text-xs transition-colors',
               selectedId === s.id

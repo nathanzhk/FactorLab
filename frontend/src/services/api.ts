@@ -1,4 +1,6 @@
 import type {
+  BacktestRequest,
+  BacktestRun,
   ChatStartResponse,
   SessionStateResponse,
   Strategy,
@@ -43,6 +45,50 @@ export function getStrategyHistory(
 
 export function getStrategy(id: number): Promise<Strategy> {
   return fetchJSON(`/strategy/${id}`)
+}
+
+// Backtest endpoints
+export function getLatestBacktest(strategyId: number): Promise<BacktestRun | null> {
+  return fetchJSON(`/backtest/strategy/${strategyId}/latest`)
+}
+
+export async function* streamBacktest(
+  request: BacktestRequest,
+): AsyncGenerator<{ type: string; content: string }> {
+  const res = await fetch(`${BASE}/backtest/run`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  })
+
+  if (!res.ok) {
+    throw new Error(`Backtest stream error: ${res.statusText}`)
+  }
+
+  const reader = res.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (!trimmed.startsWith('data: ')) continue
+      const data = trimmed.slice(6)
+      if (data === '[DONE]') return
+      try {
+        yield JSON.parse(data)
+      } catch {
+        // skip malformed events
+      }
+    }
+  }
 }
 
 // SSE streaming for agent chat (POST — can't use EventSource)

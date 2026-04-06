@@ -50,9 +50,25 @@ export interface Strategy {
 
 export interface BacktestRequest {
   strategy_id?: number
-  config?: StrategyConfig
+  config?: StrategyConfigDTO
   start_date: string
   end_date: string
+  data_source: 'binance' | 'yfinance'
+  interval: string
+}
+
+export interface StrategyConfigDTO {
+  symbol: string
+  timeframe: string
+  initial_capital: number
+  buy_tree: Record<string, unknown>
+  buy_size_pct: number
+  sell_tree: Record<string, unknown>
+  sell_size_pct: number
+  stop_loss_pct: number
+  take_profit_pct: number
+  commission_rate: number
+  slippage_rate: number
 }
 
 export interface TradeRecord {
@@ -116,6 +132,7 @@ export type SSEEventType =
   | 'error'
   | 'message'
   | 'strategy_update'
+  | 'candles'
 
 export interface SSEEvent {
   type: SSEEventType
