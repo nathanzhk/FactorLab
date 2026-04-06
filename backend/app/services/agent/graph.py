@@ -219,23 +219,6 @@ async def stream_agent_response(
     _sync_session(session_id, snapshot.values)
 
 
-async def get_first_user_message(session_id: str) -> str:
-    """Extract the first human message from a session's LangGraph checkpointer."""
-    config = {"configurable": {"thread_id": session_id}}
-    try:
-        snapshot = await _compiled_graph.aget_state(config)
-        messages = snapshot.values.get("messages", [])
-        for msg in messages:
-            if isinstance(msg, HumanMessage):
-                content = msg.content
-                if len(content) > 200:
-                    content = content[:200] + "..."
-                return content
-    except Exception:
-        pass
-    return "Untitled strategy"
-
-
 async def get_current_state(session_id: str) -> dict:
     """Get the current state for a session."""
     config = {"configurable": {"thread_id": session_id}}

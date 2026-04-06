@@ -1,0 +1,53 @@
+{
+  "app": {
+    "title": "QuantCopilot"
+  },
+  "chat": {
+    "placeholder": "描述你的交易策略...",
+    "send": "发送",
+    "finalize": "确认策略",
+    "runBacktest": "运行回测",
+    "thinking": "思考中...",
+    "newSession": "新会话"
+  },
+  "status": {
+    "portfolio": "投资组合",
+    "cash": "现金",
+    "position": "持仓",
+    "unrealizedPnl": "未实现盈亏",
+    "totalValue": "总价值",
+    "strategy": "策略树",
+    "buyConditions": "买入条件",
+    "sellConditions": "卖出条件",
+    "metrics": "回测指标",
+    "totalReturn": "总回报",
+    "annualizedReturn": "年化回报",
+    "maxDrawdown": "最大回撤",
+    "sharpeRatio": "夏普比率",
+    "winRate": "胜率",
+    "profitFactor": "盈亏比",
+    "totalTrades": "总交易次数",
+    "noStrategy": "尚未定义策略",
+    "noBacktest": "暂无回测结果"
+  },
+  "chart": {
+    "empty": "运行回测以查看图表数据",
+    "candlestick": "价格图表",
+    "equity": "权益曲线"
+  },
+  "history": {
+    "title": "策略历史",
+    "new": "新策略",
+    "empty": "暂无保存的策略"
+  },
+  "backtest": {
+    "symbol": "交易对",
+    "startDate": "开始日期",
+    "endDate": "结束日期",
+    "initialCapital": "初始资金",
+    "run": "运行",
+    "cancel": "取消",
+    "running": "正在运行回测...",
+    "progress": "进度"
+  }
+}

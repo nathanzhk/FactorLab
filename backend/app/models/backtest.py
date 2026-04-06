@@ -1,20 +1,19 @@
-import json
 from datetime import date, datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, model_validator
-from sqlmodel import SQLModel, Field as SQLField
+from sqlmodel import SQLModel, Field, Column
+from sqlalchemy import JSON
 
-from app.models.strategy import StrategyConfigDTO
+from app.core.constants import BacktestStatus
+from app.models.strategy import StrategyConfig
 
 
 class BacktestRequest(BaseModel):
     strategy_id: int | None = None
-    config: StrategyConfigDTO | None = None
+    config: StrategyConfig | None = None
     start_date: date
     end_date: date
-    data_source: Literal["binance", "yfinance"] = "binance"
-    interval: str = "1d"
 
     @model_validator(mode="after")
     def exactly_one_source(self) -> "BacktestRequest":
@@ -50,33 +49,10 @@ class BacktestResult(BaseModel):
     equity_curve: list[dict]
 
 
-class BacktestRunTable(SQLModel, table=True):
-    __tablename__ = "backtest_runs"
-
-    id: int | None = SQLField(default=None, primary_key=True)
+class BacktestRun(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
     strategy_id: int
-    status: str = "pending"
-    result_json: str | None = None
+    status: BacktestStatus = Field(default=BacktestStatus.PENDING)
+    result: dict | None = Field(default=None, sa_column=Column(JSON))
     error_message: str | None = None
-    config_json: str = "{}"
-    created_at: datetime = SQLField(default_factory=lambda: datetime.now(timezone.utc))
-
-    def to_backtest_run_out(self) -> "BacktestRunOut":
-        result = json.loads(self.result_json) if self.result_json else None
-        return BacktestRunOut(
-            id=self.id,  # type: ignore[arg-type]
-            strategy_id=self.strategy_id,
-            status=self.status,
-            result=result,
-            error_message=self.error_message,
-            created_at=self.created_at.isoformat(),
-        )
-
-
-class BacktestRunOut(BaseModel):
-    id: int
-    strategy_id: int
-    status: str
-    result: dict | None
-    error_message: str | None
-    created_at: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

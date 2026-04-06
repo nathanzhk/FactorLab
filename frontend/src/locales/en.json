@@ -1,0 +1,53 @@
+{
+  "app": {
+    "title": "QuantCopilot"
+  },
+  "chat": {
+    "placeholder": "Describe your trading strategy...",
+    "send": "Send",
+    "finalize": "Finalize Strategy",
+    "runBacktest": "Run Backtest",
+    "thinking": "Thinking...",
+    "newSession": "New Chat"
+  },
+  "status": {
+    "portfolio": "Portfolio",
+    "cash": "Cash",
+    "position": "Position",
+    "unrealizedPnl": "Unrealized P&L",
+    "totalValue": "Total Value",
+    "strategy": "Strategy Tree",
+    "buyConditions": "Buy Conditions",
+    "sellConditions": "Sell Conditions",
+    "metrics": "Backtest Metrics",
+    "totalReturn": "Total Return",
+    "annualizedReturn": "Annualized Return",
+    "maxDrawdown": "Max Drawdown",
+    "sharpeRatio": "Sharpe Ratio",
+    "winRate": "Win Rate",
+    "profitFactor": "Profit Factor",
+    "totalTrades": "Total Trades",
+    "noStrategy": "No strategy defined yet",
+    "noBacktest": "No backtest results"
+  },
+  "chart": {
+    "empty": "Run a backtest to see chart data",
+    "candlestick": "Price Chart",
+    "equity": "Equity Curve"
+  },
+  "history": {
+    "title": "Strategy History",
+    "new": "New Strategy",
+    "empty": "No saved strategies"
+  },
+  "backtest": {
+    "symbol": "Symbol",
+    "startDate": "Start Date",
+    "endDate": "End Date",
+    "initialCapital": "Initial Capital",
+    "run": "Run",
+    "cancel": "Cancel",
+    "running": "Running backtest...",
+    "progress": "Progress"
+  }
+}
