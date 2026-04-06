@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -10,17 +10,3 @@ class OHLCVBar(BaseModel):
     low: float
     close: float
     volume: float
-
-
-class OHLCVRequest(BaseModel):
-    symbol: str
-    timeframe: str
-    start_date: date
-    end_date: date
-    limit: int | None = None
-
-
-class OHLCVResponse(BaseModel):
-    symbol: str
-    timeframe: str
-    bars: list[OHLCVBar]
