@@ -74,9 +74,12 @@ export function CandlestickChart() {
   // Update data
   useEffect(() => {
     if (!chartRef.current || !seriesRef.current || candles.length === 0) return
+
+    const toChartTime = (t: string) => t.slice(0, 10) as unknown as import('lightweight-charts').Time
+
     seriesRef.current.setData(
       candles.map((c) => ({
-        time: c.time as unknown as import('lightweight-charts').Time,
+        time: toChartTime(c.time),
         open: c.open,
         high: c.high,
         low: c.low,
@@ -85,27 +88,17 @@ export function CandlestickChart() {
     )
 
     if (markers.length > 0) {
+      const mapped = markers.map((m) => ({
+        time: toChartTime(m.time),
+        position: m.position,
+        color: m.color,
+        shape: m.shape,
+        text: m.text,
+      }))
       if (markersRef.current) {
-        markersRef.current.setMarkers(
-          markers.map((m) => ({
-            time: m.time as unknown as import('lightweight-charts').Time,
-            position: m.position,
-            color: m.color,
-            shape: m.shape,
-            text: m.text,
-          })),
-        )
+        markersRef.current.setMarkers(mapped)
       } else {
-        markersRef.current = createSeriesMarkers(
-          seriesRef.current,
-          markers.map((m) => ({
-            time: m.time as unknown as import('lightweight-charts').Time,
-            position: m.position,
-            color: m.color,
-            shape: m.shape,
-            text: m.text,
-          })),
-        )
+        markersRef.current = createSeriesMarkers(seriesRef.current, mapped)
       }
     }
 
