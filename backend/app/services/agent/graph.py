@@ -172,11 +172,21 @@ async def stream_agent_response(
     config = {"configurable": {"thread_id": session_id}}
     input_state: dict[str, Any] = {"messages": [HumanMessage(content=user_text)]}
 
+    # Track trees locally so we can emit real-time SSE updates.
+    # We cannot rely on aget_state() inside on_tool_end because the
+    # tool_node hasn't returned yet and the checkpoint is stale.
+    buy_tree: dict | None = None
+    sell_tree: dict | None = None
+    active_side = "buy"
+
     if session_id in _sessions:
         sess = _sessions[session_id]
-        input_state["buy_tree"] = sess.get("buy_tree")
-        input_state["sell_tree"] = sess.get("sell_tree")
-        input_state["active_side"] = sess.get("active_side", "buy")
+        buy_tree = sess.get("buy_tree")
+        sell_tree = sess.get("sell_tree")
+        active_side = sess.get("active_side", "buy")
+        input_state["buy_tree"] = buy_tree
+        input_state["sell_tree"] = sell_tree
+        input_state["active_side"] = active_side
 
     async for event in _compiled_graph.astream_events(
         input_state, config, version="v2"
@@ -199,19 +209,35 @@ async def stream_agent_response(
 
         elif kind == "on_tool_end":
             output = event["data"].get("output", "")
-            if isinstance(output, str) and (
-                "strategy updated" in output.lower()
-                or "strategy finalized" in output.lower()
-                or "Switched to" in output
-            ):
-                snapshot = await _compiled_graph.aget_state(config)
-                _sync_session(session_id, snapshot.values)
+            if not isinstance(output, str):
+                continue
+
+            tree_changed = False
+
+            if "__strategy_update__" in output:
+                parsed = json.loads(output)
+                if active_side == "buy":
+                    buy_tree = parsed["tree"]
+                else:
+                    sell_tree = parsed["tree"]
+                tree_changed = True
+            elif "__strategy_finalized__" in output:
+                parsed = json.loads(output)
+                buy_tree = parsed["buy_tree"]
+                sell_tree = parsed["sell_tree"]
+                tree_changed = True
+            elif "__side_switch__" in output:
+                parsed = json.loads(output)
+                active_side = parsed["side"]
+                tree_changed = True
+
+            if tree_changed:
                 yield {
                     "type": SSEEventType.STRATEGY_UPDATE,
                     "content": json.dumps({
-                        "buy_tree": snapshot.values.get("buy_tree"),
-                        "sell_tree": snapshot.values.get("sell_tree"),
-                        "active_side": snapshot.values.get("active_side", "buy"),
+                        "buy_tree": buy_tree,
+                        "sell_tree": sell_tree,
+                        "active_side": active_side,
                     }),
                 }
 

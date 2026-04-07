@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { ChatMessage } from '@/types'
 import { startChatSession, streamChat } from '@/services/api'
+import { useStrategyStore } from '@/stores/strategyStore'
 
 interface ChatState {
   sessionId: string | null
@@ -75,6 +76,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
             ),
           }))
         } else if (type === 'strategy_update') {
+          // Update strategy store with tree data from SSE
+          try {
+            const treeData = JSON.parse(content)
+            useStrategyStore.setState({
+              buyTree: treeData.buy_tree ?? null,
+              sellTree: treeData.sell_tree ?? null,
+              activeSide: treeData.active_side ?? 'buy',
+            })
+          } catch {
+            // skip malformed strategy data
+          }
           // Insert strategy update card
           const updateMsg: ChatMessage = {
             id: makeId(),
