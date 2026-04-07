@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BarChart3 } from 'lucide-react'
+import type { IChartApi } from 'lightweight-charts'
 import { useBacktestStore } from '@/stores/backtestStore'
 import { CandlestickChart } from './CandlestickChart'
 import { EquityCurve } from './EquityCurve'
@@ -14,6 +15,35 @@ export function ChartPanel() {
   const equityCurve = useBacktestStore((s) => s.equityCurve)
   const hasData = candles.length > 0
   const [activeTab, setActiveTab] = useState<Tab>('chart')
+
+  const candleChartRef = useRef<IChartApi | null>(null)
+  const equityChartRef = useRef<IChartApi | null>(null)
+  const isSyncing = useRef(false)
+
+  const syncTimeScales = useCallback((source: IChartApi, target: IChartApi) => {
+    source.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (isSyncing.current || !range) return
+      isSyncing.current = true
+      target.timeScale().setVisibleLogicalRange(range)
+      isSyncing.current = false
+    })
+  }, [])
+
+  const onCandleChartReady = useCallback((chart: IChartApi) => {
+    candleChartRef.current = chart
+    if (equityChartRef.current) {
+      syncTimeScales(chart, equityChartRef.current)
+      syncTimeScales(equityChartRef.current, chart)
+    }
+  }, [syncTimeScales])
+
+  const onEquityChartReady = useCallback((chart: IChartApi) => {
+    equityChartRef.current = chart
+    if (candleChartRef.current) {
+      syncTimeScales(candleChartRef.current, chart)
+      syncTimeScales(chart, candleChartRef.current)
+    }
+  }, [syncTimeScales])
 
   if (!hasData) {
     return (
@@ -57,7 +87,7 @@ export function ChartPanel() {
             </span>
           </div>
           <div className="flex-1 min-h-0">
-            <CandlestickChart />
+            <CandlestickChart onTimeScaleReady={onCandleChartReady} />
           </div>
           {equityCurve.length > 0 && (
             <>
@@ -67,7 +97,7 @@ export function ChartPanel() {
                 </span>
               </div>
               <div className="h-[160px] shrink-0">
-                <EquityCurve />
+                <EquityCurve onTimeScaleReady={onEquityChartReady} />
               </div>
             </>
           )}

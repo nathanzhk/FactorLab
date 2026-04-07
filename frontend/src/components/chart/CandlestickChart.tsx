@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
 import { createChart, type IChartApi, type ISeriesApi, ColorType, CandlestickSeries, createSeriesMarkers } from 'lightweight-charts'
 import { useBacktestStore } from '@/stores/backtestStore'
 import { useTheme } from '@/components/common/ThemeProvider'
 
-export function CandlestickChart() {
+interface CandlestickChartProps {
+  onTimeScaleReady?: (chart: IChartApi) => void
+}
+
+export function CandlestickChart({ onTimeScaleReady }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -11,6 +15,15 @@ export function CandlestickChart() {
   const candles = useBacktestStore((s) => s.candles)
   const markers = useBacktestStore((s) => s.markers)
   const { theme } = useTheme()
+
+  const onTimeScaleReadyRef = useRef(onTimeScaleReady)
+  onTimeScaleReadyRef.current = onTimeScaleReady
+
+  const toChartTime = useCallback(
+    (t: string) =>
+      Math.floor(new Date(t).getTime() / 1000) as unknown as import('lightweight-charts').Time,
+    [],
+  )
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -52,6 +65,8 @@ export function CandlestickChart() {
     chartRef.current = chart
     seriesRef.current = series
 
+    onTimeScaleReadyRef.current?.(chart)
+
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         chart.applyOptions({
@@ -71,12 +86,8 @@ export function CandlestickChart() {
     }
   }, [theme])
 
-  // Update data
   useEffect(() => {
     if (!chartRef.current || !seriesRef.current || candles.length === 0) return
-
-    const toChartTime = (t: string) =>
-      (Math.floor(new Date(t).getTime() / 1000)) as unknown as import('lightweight-charts').Time
 
     seriesRef.current.setData(
       candles.map((c) => ({
@@ -104,7 +115,7 @@ export function CandlestickChart() {
     }
 
     chartRef.current?.timeScale().fitContent()
-  }, [candles, markers])
+  }, [candles, markers, toChartTime])
 
   return <div ref={containerRef} className="h-full w-full" />
 }
