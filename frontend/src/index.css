@@ -32,7 +32,7 @@
 }
 
 .dark {
-  --color-border: hsl(215 20% 22%);
+  --color-border: hsl(215 20% 27%);
   --color-input: hsl(215 20% 22%);
   --color-ring: hsl(213 94% 68%);
   --color-background: hsl(224 71% 4%);

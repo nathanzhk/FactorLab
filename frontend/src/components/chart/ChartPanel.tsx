@@ -12,7 +12,7 @@ export function ChartPanel() {
 
   if (!hasData) {
     return (
-      <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
+      <div className="flex h-full flex-col items-center justify-center border-l border-border text-muted-foreground">
         <BarChart3 className="mb-3 h-12 w-12 opacity-30" />
         <p className="text-sm">{t('chart.empty')}</p>
       </div>
@@ -20,7 +20,7 @@ export function ChartPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col border-l border-border">
       <div className="flex items-center border-b border-border px-4 py-2">
         <span className="text-xs font-medium text-muted-foreground">
           {t('chart.candlestick')}
