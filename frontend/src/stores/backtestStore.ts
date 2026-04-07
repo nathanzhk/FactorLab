@@ -46,6 +46,8 @@ interface BacktestState {
   loadResult: (result: BacktestResult, candles: CandlestickData[]) => void
 }
 
+let backtestAbortController: AbortController | null = null
+
 export const useBacktestStore = create<BacktestState>((set, get) => ({
   status: 'idle',
   progress: 0,
@@ -71,7 +73,9 @@ export const useBacktestStore = create<BacktestState>((set, get) => ({
   setCandles: (candles) => set({ candles }),
   setEquityCurve: (curve) => set({ equityCurve: curve }),
   setError: (error) => set({ error, status: 'failed' }),
-  reset: () =>
+  reset: () => {
+    backtestAbortController?.abort()
+    backtestAbortController = null
     set({
       status: 'idle',
       progress: 0,
@@ -81,15 +85,18 @@ export const useBacktestStore = create<BacktestState>((set, get) => ({
       candles: [],
       markers: [],
       error: null,
-    }),
+    })
+  },
 
   runBacktest: async (request: BacktestRequest) => {
     const { reset, setStatus, setProgress, setCandles, setResult, setError } = get()
     reset()
+    backtestAbortController = new AbortController()
+    const { signal } = backtestAbortController
     setStatus('running')
 
     try {
-      for await (const event of streamBacktest(request)) {
+      for await (const event of streamBacktest(request, signal)) {
         const content = typeof event.content === 'string'
           ? JSON.parse(event.content)
           : event.content
@@ -119,6 +126,7 @@ export const useBacktestStore = create<BacktestState>((set, get) => ({
         }
       }
     } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return
       setError(err instanceof Error ? err.message : 'Backtest failed')
     }
   },

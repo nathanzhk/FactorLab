@@ -19,6 +19,8 @@ function makeId() {
   return `msg-${Date.now()}-${++msgCounter}`
 }
 
+let chatAbortController: AbortController | null = null
+
 export const useChatStore = create<ChatState>((set, get) => ({
   sessionId: null,
   messages: [],
@@ -45,6 +47,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
       content: text,
       timestamp: Date.now(),
     }
+    chatAbortController?.abort()
+    chatAbortController = new AbortController()
+    const { signal } = chatAbortController
+
     set((s) => ({ messages: [...s.messages, userMsg], isStreaming: true, error: null }))
 
     // Create placeholder for assistant response
@@ -58,7 +64,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set((s) => ({ messages: [...s.messages, assistantMsg] }))
 
     try {
-      for await (const event of streamChat(sessionId, text)) {
+      for await (const event of streamChat(sessionId, text, signal)) {
         const { type, content } = event
 
         if (type === 'message' || type === 'thinking') {
@@ -88,7 +94,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       }
     } catch (e) {
-      set({ error: (e as Error).message })
+      if ((e as Error).name !== 'AbortError') {
+        set({ error: (e as Error).message })
+      }
     } finally {
       set({ isStreaming: false })
     }
@@ -96,5 +104,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
 
-  clearMessages: () => set({ messages: [], sessionId: null }),
+  clearMessages: () => {
+    chatAbortController?.abort()
+    chatAbortController = null
+    set({ messages: [], sessionId: null, isStreaming: false, error: null })
+  },
 }))

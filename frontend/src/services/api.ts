@@ -54,11 +54,13 @@ export function getLatestBacktest(strategyId: number): Promise<BacktestRun | nul
 
 export async function* streamBacktest(
   request: BacktestRequest,
+  signal?: AbortSignal,
 ): AsyncGenerator<{ type: string; content: string }> {
   const res = await fetch(`${BASE}/backtest/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
+    signal,
   })
 
   if (!res.ok) {
@@ -95,11 +97,13 @@ export async function* streamBacktest(
 export async function* streamChat(
   sessionId: string,
   text: string,
+  signal?: AbortSignal,
 ): AsyncGenerator<{ type: string; content: string }> {
   const res = await fetch(`${BASE}/agent/chat/${sessionId}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
+    signal,
   })
 
   if (!res.ok) {
