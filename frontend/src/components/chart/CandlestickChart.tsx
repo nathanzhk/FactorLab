@@ -64,6 +64,8 @@ export function CandlestickChart() {
 
     return () => {
       observer.disconnect()
+      chartRef.current = null
+      seriesRef.current = null
       markersRef.current = null
       chart.remove()
     }
@@ -71,7 +73,7 @@ export function CandlestickChart() {
 
   // Update data
   useEffect(() => {
-    if (!seriesRef.current || candles.length === 0) return
+    if (!chartRef.current || !seriesRef.current || candles.length === 0) return
     seriesRef.current.setData(
       candles.map((c) => ({
         time: c.time as unknown as import('lightweight-charts').Time,

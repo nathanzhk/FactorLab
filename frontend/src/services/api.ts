@@ -67,7 +67,11 @@ export async function* streamBacktest(
     throw new Error(`Backtest stream error: ${res.statusText}`)
   }
 
-  const reader = res.body!.getReader()
+  if (!res.body) {
+    throw new Error('Backtest stream error: empty response body')
+  }
+
+  const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
 
@@ -110,7 +114,11 @@ export async function* streamChat(
     throw new Error(`Chat stream error: ${res.statusText}`)
   }
 
-  const reader = res.body!.getReader()
+  if (!res.body) {
+    throw new Error('Chat stream error: empty response body')
+  }
+
+  const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
 
