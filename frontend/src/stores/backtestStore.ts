@@ -97,9 +97,10 @@ export const useBacktestStore = create<BacktestState>((set, get) => ({
 
     try {
       for await (const event of streamBacktest(request, signal)) {
-        const content = typeof event.content === 'string'
-          ? JSON.parse(event.content)
-          : event.content
+        let content: unknown = event.content
+        if (typeof content === 'string') {
+          try { content = JSON.parse(content) } catch { /* use raw string */ }
+        }
 
         switch (event.type) {
           case 'candles':
