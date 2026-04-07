@@ -33,7 +33,15 @@
   "chart": {
     "empty": "运行回测以查看图表数据",
     "candlestick": "价格图表",
-    "equity": "权益曲线"
+    "equity": "权益曲线",
+    "tabChart": "图表",
+    "tabTrades": "交易记录",
+    "tradesEmpty": "暂无交易记录",
+    "tradeEntry": "入场",
+    "tradeExit": "出场",
+    "tradeQty": "数量",
+    "tradePnl": "盈亏",
+    "tradeReason": "原因"
   },
   "history": {
     "title": "策略历史",

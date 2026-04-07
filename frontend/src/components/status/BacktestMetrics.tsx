@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useBacktestStore } from '@/stores/backtestStore'
-import { formatPercent, formatNumber } from '@/lib/utils'
+import { formatPercent, formatNumber, formatCurrency } from '@/lib/utils'
 
 export function BacktestMetrics() {
   const { t } = useTranslation()
@@ -47,6 +47,7 @@ export function BacktestMetrics() {
     { label: t('status.winRate'), value: formatPercent(result.win_rate), color: '' },
     { label: t('status.profitFactor'), value: formatNumber(result.profit_factor), color: '' },
     { label: t('status.totalTrades'), value: String(result.total_trades), color: '' },
+    { label: t('status.totalValue'), value: result.equity_curve?.length ? formatCurrency(result.equity_curve[result.equity_curve.length - 1].value) : '--', color: '' },
   ]
 
   return (

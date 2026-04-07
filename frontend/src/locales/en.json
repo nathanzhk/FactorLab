@@ -33,7 +33,15 @@
   "chart": {
     "empty": "Run a backtest to see chart data",
     "candlestick": "Price Chart",
-    "equity": "Equity Curve"
+    "equity": "Equity Curve",
+    "tabChart": "Chart",
+    "tabTrades": "Trades",
+    "tradesEmpty": "No trades yet",
+    "tradeEntry": "Entry",
+    "tradeExit": "Exit",
+    "tradeQty": "Qty",
+    "tradePnl": "P&L",
+    "tradeReason": "Reason"
   },
   "history": {
     "title": "Strategy History",
