@@ -17,32 +17,25 @@ export async function mockAllAPIs(page: Page) {
   })
 
   // GET /api/agent/chat/:id/state -> session state with trees
+  // State endpoint returns raw trees (no root wrapper) matching real backend format
   await page.route('**/api/agent/chat/*/state', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
         buy_tree: {
-          root: {
-            id: 'buy-1',
-            type: 'comparison',
-            operator: '<',
-            indicator_type: 'RSI',
-            output: 'rsi',
-            threshold: 30,
-            params: { period: 14 },
-          },
+          id: 'buy-1',
+          operator: '<',
+          indicator: { type: 'RSIIndicator', params: { period: 14 } },
+          output: 'rsi_14',
+          threshold: 30,
         },
         sell_tree: {
-          root: {
-            id: 'sell-1',
-            type: 'comparison',
-            operator: '>',
-            indicator_type: 'RSI',
-            output: 'rsi',
-            threshold: 70,
-            params: { period: 14 },
-          },
+          id: 'sell-1',
+          operator: '>',
+          indicator: { type: 'RSIIndicator', params: { period: 14 } },
+          output: 'rsi_14',
+          threshold: 70,
         },
         active_side: 'buy',
         message_count: 2,
@@ -64,8 +57,9 @@ export async function mockAllAPIs(page: Page) {
       sseEvent({
         type: 'strategy_update',
         content: JSON.stringify({
-          buy_tree: { root: { id: 'b1', type: 'comparison', operator: '<', indicator_type: 'RSI', output: 'rsi', threshold: 30 } },
-          sell_tree: { root: { id: 's1', type: 'comparison', operator: '>', indicator_type: 'RSI', output: 'rsi', threshold: 70 } },
+          buy_tree: { id: 'b1', operator: '<', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 30 },
+          sell_tree: { id: 's1', operator: '>', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 70 },
+          active_side: 'buy',
         }),
       }) +
       'data: [DONE]\n\n'
@@ -86,8 +80,8 @@ export async function mockAllAPIs(page: Page) {
         id: 1,
         user_text: 'Buy when RSI < 30, sell when RSI > 70',
         parsed_config: {
-          buy_tree: { root: { id: 'b1', type: 'comparison', operator: '<', indicator_type: 'RSI', output: 'rsi', threshold: 30 } },
-          sell_tree: { root: { id: 's1', type: 'comparison', operator: '>', indicator_type: 'RSI', output: 'rsi', threshold: 70 } },
+          buy_tree: { root: { operator: '<', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 30 } },
+          sell_tree: { root: { operator: '>', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 70 } },
           symbol: 'BTCUSDT',
           timeframe: '1d',
           commission_rate: 0.001,
@@ -108,8 +102,8 @@ export async function mockAllAPIs(page: Page) {
           id: 1,
           user_text: 'Buy when RSI < 30, sell when RSI > 70',
           parsed_config: {
-            buy_tree: { root: { id: 'b1', type: 'comparison', operator: '<', indicator_type: 'RSI', output: 'rsi', threshold: 30 } },
-            sell_tree: { root: { id: 's1', type: 'comparison', operator: '>', indicator_type: 'RSI', output: 'rsi', threshold: 70 } },
+            buy_tree: { root: { operator: '<', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 30 } },
+            sell_tree: { root: { operator: '>', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 70 } },
           },
           created_at: '2026-04-06T10:00:00Z',
         },
@@ -117,8 +111,8 @@ export async function mockAllAPIs(page: Page) {
           id: 2,
           user_text: 'MACD crossover strategy with EMA filter',
           parsed_config: {
-            buy_tree: { root: { id: 'b2', type: 'comparison', operator: '>', indicator_type: 'MACD', output: 'macd_hist', threshold: 0 } },
-            sell_tree: { root: { id: 's2', type: 'comparison', operator: '<', indicator_type: 'MACD', output: 'macd_hist', threshold: 0 } },
+            buy_tree: { root: { operator: '>', indicator: { type: 'MACDIndicator', params: {} }, output: 'macd_hist', threshold: 0 } },
+            sell_tree: { root: { operator: '<', indicator: { type: 'MACDIndicator', params: {} }, output: 'macd_hist', threshold: 0 } },
           },
           created_at: '2026-04-05T09:00:00Z',
         },
@@ -137,8 +131,8 @@ export async function mockAllAPIs(page: Page) {
         id,
         user_text: id === 1 ? 'Buy when RSI < 30, sell when RSI > 70' : 'MACD crossover strategy with EMA filter',
         parsed_config: {
-          buy_tree: { root: { id: 'b1', type: 'comparison', operator: '<', indicator_type: 'RSI', output: 'rsi', threshold: 30 } },
-          sell_tree: { root: { id: 's1', type: 'comparison', operator: '>', indicator_type: 'RSI', output: 'rsi', threshold: 70 } },
+          buy_tree: { root: { operator: '<', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 30 } },
+          sell_tree: { root: { operator: '>', indicator: { type: 'RSIIndicator', params: { period: 14 } }, output: 'rsi_14', threshold: 70 } },
         },
         created_at: '2026-04-06T10:00:00Z',
       }),

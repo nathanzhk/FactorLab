@@ -150,6 +150,32 @@ test('clicking a saved strategy loads its trees and backtest', async ({ page }) 
   // Status panel should show strategy tree info
   await expect(page.getByText('Buy Conditions')).toBeVisible()
   await expect(page.getByText('Sell Conditions')).toBeVisible()
+
+  // Tree node content should render (indicator type, output, operator, threshold)
+  await expect(page.getByText('RSIIndicator').first()).toBeVisible()
+  await expect(page.getByText('rsi_14').first()).toBeVisible()
+})
+
+// ──────────────────────────────────────────────
+// 5b. Strategy tree renders node content from SSE
+// ──────────────────────────────────────────────
+
+test('strategy tree displays buy and sell conditions from SSE stream', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForResponse('**/api/agent/chat/start')
+
+  // Send message to trigger SSE with strategy_update
+  const textarea = page.locator('textarea')
+  await textarea.fill('RSI strategy')
+  await textarea.press('Enter')
+
+  // Wait for strategy_update to propagate
+  await expect(page.getByText('Buy Conditions')).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText('Sell Conditions')).toBeVisible()
+
+  // Tree nodes should show indicator type and details
+  await expect(page.getByText('RSIIndicator').first()).toBeVisible()
+  await expect(page.getByText('rsi_14').first()).toBeVisible()
 })
 
 // ──────────────────────────────────────────────

@@ -48,10 +48,11 @@ function renderNode(node: Record<string, unknown>, depth = 0): JSX.Element {
     )
   }
 
-  if ('indicator_type' in node) {
+  if ('indicator' in node) {
+    const ind = node.indicator as Record<string, unknown>
     return (
       <div style={{ paddingLeft: indent }} className="font-mono text-xs">
-        <span className="text-foreground/70">{String(node.indicator_type)}</span>
+        <span className="text-foreground/70">{String(ind.type ?? node.indicator)}</span>
         <span className="text-muted-foreground">
           {' '}{String(node.output)} {String(node.operator)}{' '}
         </span>
