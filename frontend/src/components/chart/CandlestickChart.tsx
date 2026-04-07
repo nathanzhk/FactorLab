@@ -75,7 +75,8 @@ export function CandlestickChart() {
   useEffect(() => {
     if (!chartRef.current || !seriesRef.current || candles.length === 0) return
 
-    const toChartTime = (t: string) => t.slice(0, 10) as unknown as import('lightweight-charts').Time
+    const toChartTime = (t: string) =>
+      (Math.floor(new Date(t).getTime() / 1000)) as unknown as import('lightweight-charts').Time
 
     seriesRef.current.setData(
       candles.map((c) => ({
