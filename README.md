@@ -1,8 +1,8 @@
-# QuantCopilot
+# FactorLab
 
 **AI-Powered Quantitative Trading Strategy Backtesting Platform**
 
-QuantCopilot is an AI-driven quantitative trading strategy backtesting platform. Users describe trading strategies in natural language, which are parsed by an LLM into structured, executable parameters. The system runs historical backtests against real market data and streams results in real time, then feeds outcomes back to the AI for evaluation and optimization suggestions.
+FactorLab is an AI-driven quantitative trading strategy backtesting platform. Users describe trading strategies in natural language, which are parsed by an LLM into structured, executable parameters. The system runs historical backtests against real market data and streams results in real time, then feeds outcomes back to the AI for evaluation and optimization suggestions.
 
 The core innovation is the **closed-loop workflow**:
 

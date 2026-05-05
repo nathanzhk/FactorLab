@@ -1695,7 +1695,7 @@ wheels = [
 ]
 
 [[package]]
-name = "quantcopilot-backend"
+name = "factorlab-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

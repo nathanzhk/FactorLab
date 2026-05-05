@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('app loads with correct layout', async ({ page }) => {
   await page.goto('/')
   // Header
-  await expect(page.locator('header')).toContainText('QuantCopilot')
+  await expect(page.locator('header')).toContainText('FactorLab')
   // 3-panel layout exists
   await expect(page.locator('textarea')).toBeVisible()
   // Chart placeholder

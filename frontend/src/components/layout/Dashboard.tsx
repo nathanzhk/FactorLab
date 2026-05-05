@@ -14,7 +14,7 @@ export function Dashboard() {
     <div className="flex h-screen flex-col bg-background">
       {/* Top bar */}
       <header className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h1 className="text-sm font-bold tracking-tight">QuantCopilot</h1>
+        <h1 className="text-sm font-bold tracking-tight">FactorLab</h1>
         <div className="flex items-center gap-1">
           <LanguageToggle />
           <ThemeToggle />

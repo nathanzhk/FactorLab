@@ -1,7 +1,7 @@
 [project]
-name = "quantcopilot-backend"
+name = "factorlab-backend"
 version = "0.1.0"
-description = "QuantCopilot backend service"
+description = "FactorLab backend service"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.115",
